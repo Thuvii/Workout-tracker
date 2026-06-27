@@ -16,9 +16,11 @@ func main() {
 	mux := http.NewServeMux()
 
 	// READINESS
-	mux.Handle("/app/", cfg.middlewareMetricsInc(http.StripPrefix("/app", http.FileServer(http.Dir(".")))))
+	mux.Handle("/app/", cfg.middlewareMetricsInc(http.StripPrefix("/app", http.FileServer(http.Dir("./app")))))
 	mux.HandleFunc("GET /admin/metrics", cfg.hitsHandler)
 	mux.HandleFunc("POST /admin/reset", cfg.handleReset)
+
+	mux.HandleFunc("GET /admin/decode", testDecodeJson)
 
 	server := &http.Server{
 		Addr:    ":" + port,
