@@ -9,3 +9,12 @@ VALUES(
     $3
 )
 RETURNING *;
+
+
+-- name: GetAllWorkout :many
+SELECT * FROM workouts
+ORDER BY created_at ASC;
+
+-- name: GetWorkout :one
+SELECT * FROM workouts
+WHERE id = $1;

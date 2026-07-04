@@ -44,3 +44,57 @@ func (q *Queries) CreateWorkout(ctx context.Context, arg CreateWorkoutParams) (W
 	)
 	return i, err
 }
+
+const getAllWorkout = `-- name: GetAllWorkout :many
+SELECT id, name, comment, created_at, updated_at, user_id FROM workouts
+ORDER BY created_at ASC
+`
+
+func (q *Queries) GetAllWorkout(ctx context.Context) ([]Workout, error) {
+	rows, err := q.db.QueryContext(ctx, getAllWorkout)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Workout
+	for rows.Next() {
+		var i Workout
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Comment,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.UserID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getWorkout = `-- name: GetWorkout :one
+SELECT id, name, comment, created_at, updated_at, user_id FROM workouts
+WHERE id = $1
+`
+
+func (q *Queries) GetWorkout(ctx context.Context, id uuid.UUID) (Workout, error) {
+	row := q.db.QueryRowContext(ctx, getWorkout, id)
+	var i Workout
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Comment,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.UserID,
+	)
+	return i, err
+}
