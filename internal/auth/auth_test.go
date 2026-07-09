@@ -1,6 +1,11 @@
 package auth
 
-import "testing"
+import (
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+)
 
 func TestHashedPassword(t *testing.T) {
 	pass1 := "thisisnumberonepassword456!"
@@ -54,6 +59,50 @@ func TestHashedPassword(t *testing.T) {
 
 			if !tt.wantErr && match != tt.matchPassword {
 				t.Errorf("CheckPasswordHash() expects %v, got %v", tt.matchPassword, match)
+			}
+		})
+	}
+}
+
+func TestJwts(t *testing.T) {
+	user_id := uuid.New()
+	jwts, _ := MakeJWT(user_id, "secret", 5*time.Minute)
+
+	tests := []struct {
+		name        string
+		tokenString string
+		tokenSecret string
+		wantUserID  uuid.UUID
+		wantErr     bool
+	}{
+		{name: "Valid token",
+			tokenString: jwts,
+			tokenSecret: "secret",
+			wantUserID:  user_id,
+			wantErr:     false,
+		},
+		{
+			name:        "invalid token",
+			tokenString: "thisisnotatokenstring",
+			tokenSecret: "secret",
+			wantUserID:  uuid.Nil,
+			wantErr:     true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			{
+				gotUserId, err := ValidateJWT(tt.tokenString, tt.tokenSecret)
+				if (err != nil) != tt.wantErr {
+					t.Errorf("ValidateJWT() error = %v, wantErr %v", err, tt.wantErr)
+					return
+				}
+
+				if tt.wantUserID != gotUserId {
+					t.Errorf("ValidateJWT() userId = %v, wantUserid %v", gotUserId, tt.wantUserID)
+					return
+				}
 			}
 		})
 	}
