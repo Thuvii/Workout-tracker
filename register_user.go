@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"time"
+	"tracker/internal/auth"
 	"tracker/internal/database"
 
 	"github.com/google/uuid"
@@ -30,17 +31,18 @@ func (cfg *apiConfig) handlerUsersRegister(w http.ResponseWriter, r *http.Reques
 		respondWithError(w, http.StatusInternalServerError, "Couldn't decode", err)
 		return
 	}
+	hashed, err := auth.HashPassword(resquestBody.Password)
 
 	user, err := cfg.dbQueries.CreateUser(r.Context(), database.CreateUserParams{
 		Email:          resquestBody.Email,
-		HashedPassword: resquestBody.Password,
+		HashedPassword: hashed,
 	})
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Couldn't create user", err)
 		return
 	}
 
-	respondWithJSON(w, http.StatusOK, User{
+	respondWithJSON(w, http.StatusCreated, User{
 		ID:        user.ID,
 		CreatedAt: user.CreatedAt,
 		UpdatedAt: user.UpdatedAt,

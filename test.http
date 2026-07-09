@@ -5,6 +5,23 @@ Content-Type: application/json
   "email": "saul@bettercall.com",
   "password": "123456"
 }
+
+###
+POST http://localhost:8080/api/v1/auth/register
+Content-Type: application/json
+
+{ 
+  "email": "iammemem@bettercall.com",
+  "password": "123456"
+}
+###
+POST http://localhost:8080/api/v1/auth/login
+Content-Type: application/json
+
+{ 
+  "email": "saul@bettercall.com",
+  "password": "123456"
+}
 ###
 POST http://localhost:8080/admin/reset
 
@@ -14,7 +31,7 @@ Content-Type: application/json
 
 {
   "name": "back and shoulder",
-  "user_id":"d6bfa6ef-0ed1-408b-9fda-f49a9d3601e0"
+  "user_id":"b96e9a59-75fa-4f22-8b5c-140cc7613d14"
 }
 
 ###
@@ -25,7 +42,7 @@ Content-Type: application/json
 
   "name": "legs",
   "comment": "becareful",
-  "user_id":"d6bfa6ef-0ed1-408b-9fda-f49a9d3601e0"
+  "user_id":"4f9dc565-162e-4820-ba70-8b44e77b9355"
 
 }
 

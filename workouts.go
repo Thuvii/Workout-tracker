@@ -54,7 +54,7 @@ func (cfg *apiConfig) createWorkouts(w http.ResponseWriter, r *http.Request) {
 		respondWithError(w, http.StatusInternalServerError, "Counldn't create workout", err)
 		return
 	}
-	respondWithJSON(w, http.StatusOK, ResponseBody{
+	respondWithJSON(w, http.StatusCreated, ResponseBody{
 		Workout: Workout{
 			ID:        workout.ID,
 			Name:      workout.Name,
@@ -104,7 +104,7 @@ func (cfg *apiConfig) getWorkoutByID(w http.ResponseWriter, r *http.Request) {
 	}
 	workout, err := cfg.dbQueries.GetWorkout(r.Context(), workoutID_parse)
 	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, "Counldn't get workout", err)
+		respondWithError(w, http.StatusNotFound, "Counldn't get workout", err)
 		return
 	}
 

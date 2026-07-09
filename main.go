@@ -50,6 +50,7 @@ func main() {
 	mux.HandleFunc("GET /admin/decode", testDecodeJson)
 	// authentication
 	mux.HandleFunc("POST /api/v1/auth/register", cfg.handlerUsersRegister)
+	mux.HandleFunc("POST /api/v1/auth/login", cfg.handleUsersLogin)
 
 	//workouts
 	mux.HandleFunc("POST /api/v1/workouts", cfg.createWorkouts)
