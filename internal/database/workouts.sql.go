@@ -47,11 +47,12 @@ func (q *Queries) CreateWorkout(ctx context.Context, arg CreateWorkoutParams) (W
 
 const getAllWorkout = `-- name: GetAllWorkout :many
 SELECT id, name, comment, created_at, updated_at, user_id FROM workouts
+WHERE user_id = $1
 ORDER BY created_at ASC
 `
 
-func (q *Queries) GetAllWorkout(ctx context.Context) ([]Workout, error) {
-	rows, err := q.db.QueryContext(ctx, getAllWorkout)
+func (q *Queries) GetAllWorkout(ctx context.Context, userID uuid.UUID) ([]Workout, error) {
+	rows, err := q.db.QueryContext(ctx, getAllWorkout, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -83,10 +84,16 @@ func (q *Queries) GetAllWorkout(ctx context.Context) ([]Workout, error) {
 const getWorkout = `-- name: GetWorkout :one
 SELECT id, name, comment, created_at, updated_at, user_id FROM workouts
 WHERE id = $1
+AND user_id = $2
 `
 
-func (q *Queries) GetWorkout(ctx context.Context, id uuid.UUID) (Workout, error) {
-	row := q.db.QueryRowContext(ctx, getWorkout, id)
+type GetWorkoutParams struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+func (q *Queries) GetWorkout(ctx context.Context, arg GetWorkoutParams) (Workout, error) {
+	row := q.db.QueryRowContext(ctx, getWorkout, arg.ID, arg.UserID)
 	var i Workout
 	err := row.Scan(
 		&i.ID,

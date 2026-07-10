@@ -13,8 +13,10 @@ RETURNING *;
 
 -- name: GetAllWorkout :many
 SELECT * FROM workouts
+WHERE user_id = $1
 ORDER BY created_at ASC;
 
 -- name: GetWorkout :one
 SELECT * FROM workouts
-WHERE id = $1;
+WHERE id = $1
+AND user_id = $2;
