@@ -55,6 +55,8 @@ func main() {
 	// authentication
 	mux.HandleFunc("POST /api/v1/auth/register", cfg.handlerUsersRegister)
 	mux.HandleFunc("POST /api/v1/auth/login", cfg.handleUsersLogin)
+	mux.HandleFunc("POST /api/v1/refresh", cfg.refreshTokenHandler)
+	mux.HandleFunc("POST /api/v1/revoke", cfg.revokeRefreshTokenHandler)
 
 	//workouts
 	mux.HandleFunc("POST /api/v1/workouts", cfg.createWorkouts)

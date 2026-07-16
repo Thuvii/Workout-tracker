@@ -3,6 +3,9 @@ package main
 import (
 	"fmt"
 	"net/http"
+	"tracker/internal/auth"
+
+	"github.com/google/uuid"
 )
 
 func (cfg *apiConfig) middlewareMetricsInc(next http.Handler) http.Handler {
@@ -25,4 +28,18 @@ func (cfg *apiConfig) hitsHandler(w http.ResponseWriter, r *http.Request) {
 		</body>
 		</html>
 		`, x)))
+}
+
+func checkValidToken(w http.ResponseWriter, r *http.Request, secret_string string) (uuid.UUID, error) {
+	token, err := auth.GetBearerToken(r.Header)
+	if err != nil {
+		respondWithError(w, http.StatusUnauthorized, "Header error", err)
+		return uuid.Nil, err
+	}
+	token_user_id, err := auth.ValidateJWT(token, secret_string)
+	if err != nil {
+		respondWithError(w, http.StatusUnauthorized, "invalid token string", err)
+		return uuid.Nil, err
+	}
+	return token_user_id, nil
 }

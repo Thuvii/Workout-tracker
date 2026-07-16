@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"time"
 	"tracker/internal/auth"
+	"tracker/internal/database"
 )
 
 func (cfg *apiConfig) handleUsersLogin(w http.ResponseWriter, r *http.Request) {
@@ -39,11 +40,22 @@ func (cfg *apiConfig) handleUsersLogin(w http.ResponseWriter, r *http.Request) {
 	}
 
 	expTime := time.Hour
-	if reqbody.ExpiresInSeconds > 0 && reqbody.ExpiresInSeconds < 3600 {
-		expTime = time.Duration(reqbody.ExpiresInSeconds) * time.Second
-	}
 
 	token, err := auth.MakeJWT(user.ID, cfg.secret, expTime)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Couldn't create token", err)
+		return
+	}
+
+	refreshToken, err := cfg.dbQueries.CreateRefreshToken(r.Context(), database.CreateRefreshTokenParams{
+		Token:     auth.MakeRefreshToken(),
+		UserID:    user.ID,
+		ExpiresAt: time.Now().Add(60 * 24 * time.Hour),
+	})
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Couldn't create token", err)
+		return
+	}
 
 	respondWithJSON(w, http.StatusOK, response{
 		User: User{
@@ -52,6 +64,7 @@ func (cfg *apiConfig) handleUsersLogin(w http.ResponseWriter, r *http.Request) {
 			UpdatedAt: user.UpdatedAt,
 			Email:     user.Email,
 		},
-		Token: token,
+		Token:        token,
+		RefreshToken: refreshToken.Token,
 	})
 }
