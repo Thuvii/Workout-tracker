@@ -13,3 +13,18 @@ RETURNING *;
 -- name: GetUserbyEmail :one
 SELECT * FROM users
 WHERE email = $1;
+
+-- name: GetUserbyID :one
+SELECT * FROM users
+WHERE id = $1;
+
+-- name: UpdateUserEmail :exec
+UPDATE users
+SET email = $1
+WHERE id = $2;
+
+-- name: UpdateUserPassword :exec
+UPDATE users
+SET hashed_password = $1
+WHERE id = $2;
+

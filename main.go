@@ -52,9 +52,12 @@ func main() {
 	mux.HandleFunc("GET /admin/metrics", cfg.hitsHandler)
 	mux.HandleFunc("POST /admin/reset", cfg.handleReset)
 	mux.HandleFunc("GET /admin/decode", testDecodeJson)
+
 	// authentication
 	mux.HandleFunc("POST /api/v1/auth/register", cfg.handlerUsersRegister)
 	mux.HandleFunc("POST /api/v1/auth/login", cfg.handleUsersLogin)
+	mux.HandleFunc("PUT /api/v1/auth/email")
+	mux.HandleFunc("PUT /api/v1/auth/password")
 	mux.HandleFunc("POST /api/v1/refresh", cfg.refreshTokenHandler)
 	mux.HandleFunc("POST /api/v1/revoke", cfg.revokeRefreshTokenHandler)
 
