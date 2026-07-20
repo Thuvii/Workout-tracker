@@ -48,6 +48,7 @@ func (cfg *apiConfig) updateUserEmail(w http.ResponseWriter, r *http.Request) {
 		respondWithError(w, http.StatusInternalServerError, "Could not update user", err)
 		return
 	}
+	w.WriteHeader(http.StatusOK)
 }
 
 func (cfg *apiConfig) updateUserPassword(w http.ResponseWriter, r *http.Request) {
@@ -93,4 +94,5 @@ func (cfg *apiConfig) updateUserPassword(w http.ResponseWriter, r *http.Request)
 		respondWithError(w, http.StatusInternalServerError, "Could not update password", err)
 		return
 	}
+	w.WriteHeader(http.StatusOK)
 }

@@ -32,7 +32,7 @@ func (cfg *apiConfig) createWorkouts(w http.ResponseWriter, r *http.Request) {
 		Workout
 	}
 
-	tokenUserID, err := checkValidToken(w, r, cfg.secret)
+	userID, err := checkValidToken(w, r, cfg.secret)
 	if err != nil {
 		respondWithError(w, http.StatusUnauthorized, "Unauthorized", err)
 		return
@@ -52,7 +52,7 @@ func (cfg *apiConfig) createWorkouts(w http.ResponseWriter, r *http.Request) {
 			String: reqbody.Comment,
 			Valid:  reqbody.Comment != "",
 		},
-		UserID: tokenUserID,
+		UserID: userID,
 	})
 
 	if err != nil {
@@ -134,4 +134,43 @@ func (cfg *apiConfig) getWorkoutByID(w http.ResponseWriter, r *http.Request) {
 		CreatedAt: workout.CreatedAt,
 		UpdatedAt: workout.UpdatedAt,
 	})
+}
+
+func (cfg *apiConfig) deleteWorkoutbyID(w http.ResponseWriter, r *http.Request) {
+	workoutID := r.PathValue("workoutID")
+	workoutIDParsed, err := uuid.Parse(workoutID)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Erorr parsing ID", err)
+		return
+	}
+
+	userID, err := checkValidToken(w, r, cfg.secret)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Header error", err)
+		return
+	}
+
+	workout, err := cfg.dbQueries.GetWorkout(r.Context(), database.GetWorkoutParams{
+		ID:     workoutIDParsed,
+		UserID: userID,
+	})
+
+	if err != nil {
+		respondWithError(w, http.StatusNotFound, "Couldn't get workout", err)
+		return
+	}
+
+	if workout.UserID != userID {
+		respondWithError(w, http.StatusUnauthorized, "Unauthorized", err)
+		return
+	}
+
+	err = cfg.dbQueries.DeleteWorkout(r.Context(), workout.ID)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Could not delete workout", err)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+
 }

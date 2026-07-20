@@ -45,6 +45,16 @@ func (q *Queries) CreateWorkout(ctx context.Context, arg CreateWorkoutParams) (W
 	return i, err
 }
 
+const deleteWorkout = `-- name: DeleteWorkout :exec
+DELETE FROM workouts
+WHERE id = $1
+`
+
+func (q *Queries) DeleteWorkout(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.ExecContext(ctx, deleteWorkout, id)
+	return err
+}
+
 const getAllWorkout = `-- name: GetAllWorkout :many
 SELECT id, name, comment, created_at, updated_at, user_id FROM workouts
 WHERE user_id = $1

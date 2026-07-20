@@ -20,3 +20,7 @@ ORDER BY created_at ASC;
 SELECT * FROM workouts
 WHERE id = $1
 AND user_id = $2;
+
+-- name: DeleteWorkout :exec
+DELETE FROM workouts
+WHERE id = $1;

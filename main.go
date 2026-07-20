@@ -56,8 +56,10 @@ func main() {
 	// authentication
 	mux.HandleFunc("POST /api/v1/auth/register", cfg.handlerUsersRegister)
 	mux.HandleFunc("POST /api/v1/auth/login", cfg.handleUsersLogin)
-	mux.HandleFunc("PUT /api/v1/auth/email")
-	mux.HandleFunc("PUT /api/v1/auth/password")
+	mux.HandleFunc("PATCH /api/v1/auth/email", cfg.updateUserEmail)
+	mux.HandleFunc("PATCH /api/v1/auth/password", cfg.updateUserPassword)
+
+	// token
 	mux.HandleFunc("POST /api/v1/refresh", cfg.refreshTokenHandler)
 	mux.HandleFunc("POST /api/v1/revoke", cfg.revokeRefreshTokenHandler)
 
@@ -65,7 +67,7 @@ func main() {
 	mux.HandleFunc("POST /api/v1/workouts", cfg.createWorkouts)
 	mux.HandleFunc("GET /api/v1/workouts", cfg.getAllWorkouts)
 	mux.HandleFunc("GET /api/v1/workouts/{workoutID}", cfg.getWorkoutByID)
-	// mux.HandleFunc("DELETE /api/v1/workouts/{workoutID}",cfg.)
+	mux.HandleFunc("DELETE /api/v1/workouts/{workoutID}", cfg.deleteWorkoutbyID)
 
 	server := &http.Server{
 		Addr:    ":" + port,
