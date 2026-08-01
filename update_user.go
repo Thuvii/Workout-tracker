@@ -8,7 +8,7 @@ import (
 )
 
 func (cfg *apiConfig) updateUserEmail(w http.ResponseWriter, r *http.Request) {
-	user_id, err := checkValidToken(w, r, cfg.secret)
+	user_id, err := checkValidToken(r, cfg.secret)
 	if err != nil {
 		respondWithError(w, http.StatusUnauthorized, "Unauthorized", err)
 		return
@@ -52,7 +52,7 @@ func (cfg *apiConfig) updateUserEmail(w http.ResponseWriter, r *http.Request) {
 }
 
 func (cfg *apiConfig) updateUserPassword(w http.ResponseWriter, r *http.Request) {
-	user_id, err := checkValidToken(w, r, cfg.secret)
+	user_id, err := checkValidToken(r, cfg.secret)
 	if err != nil {
 		respondWithError(w, http.StatusUnauthorized, "Unauthorized", err)
 		return
@@ -67,10 +67,12 @@ func (cfg *apiConfig) updateUserPassword(w http.ResponseWriter, r *http.Request)
 	err = decoder.Decode(&resbody)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Couldn't decode request", err)
+		return
 	}
 	user, err := cfg.dbQueries.GetUserbyID(r.Context(), user_id)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Couldn't get userID", err)
+		return
 	}
 	check, err := auth.CheckPasswordHash(resbody.Password, user.HashedPassword)
 

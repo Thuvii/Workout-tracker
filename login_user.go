@@ -30,12 +30,12 @@ func (cfg *apiConfig) handleUsersLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	user, err := cfg.dbQueries.GetUserbyEmail(r.Context(), reqbody.Email)
 	if err != nil {
-		respondWithError(w, http.StatusNotFound, "Couldn't get user", err)
+		respondWithError(w, http.StatusUnauthorized, "Incorrect email or password", err)
 		return
 	}
 	hash_check, err := auth.CheckPasswordHash(reqbody.Password, user.HashedPassword)
 	if err != nil || !hash_check {
-		respondWithError(w, http.StatusInternalServerError, "Incorrect email or password", err)
+		respondWithError(w, http.StatusUnauthorized, "Incorrect email or password", err)
 		return
 	}
 

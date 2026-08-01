@@ -80,7 +80,8 @@ func (q *Queries) GetUserbyID(ctx context.Context, id uuid.UUID) (User, error) {
 
 const updateUserEmail = `-- name: UpdateUserEmail :exec
 UPDATE users
-SET email = $1
+SET email = $1,
+updated_at = NOW()
 WHERE id = $2
 `
 
@@ -96,7 +97,8 @@ func (q *Queries) UpdateUserEmail(ctx context.Context, arg UpdateUserEmailParams
 
 const updateUserPassword = `-- name: UpdateUserPassword :exec
 UPDATE users
-SET hashed_password = $1
+SET hashed_password = $1,
+updated_at = NOW()
 WHERE id = $2
 `
 

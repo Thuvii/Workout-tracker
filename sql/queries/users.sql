@@ -20,11 +20,13 @@ WHERE id = $1;
 
 -- name: UpdateUserEmail :exec
 UPDATE users
-SET email = $1
+SET email = $1,
+updated_at = NOW()
 WHERE id = $2;
 
 -- name: UpdateUserPassword :exec
 UPDATE users
-SET hashed_password = $1
+SET hashed_password = $1,
+updated_at = NOW()
 WHERE id = $2;
 

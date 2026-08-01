@@ -15,6 +15,7 @@ import (
 type apiConfig struct {
 	fileserverHits atomic.Int32
 	dbQueries      *database.Queries
+	db             *sql.DB
 	platform       string
 	secret         string
 }
@@ -23,6 +24,9 @@ func main() {
 	godotenv.Load()
 	// get secret string for jwts
 	secret_string := os.Getenv("SECRET_STRING")
+	if secret_string == "" {
+		log.Fatal("SECRET_STRING is required")
+	}
 
 	// connect to database
 	db_URL := os.Getenv("DB_URL")
@@ -42,6 +46,7 @@ func main() {
 		dbQueries: dbQueries,
 		platform:  role,
 		secret:    secret_string,
+		db:        db,
 	}
 
 	const port = "8080"

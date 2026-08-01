@@ -31,8 +31,23 @@ func (cfg *apiConfig) handlerUsersRegister(w http.ResponseWriter, r *http.Reques
 		respondWithError(w, http.StatusInternalServerError, "Couldn't decode", err)
 		return
 	}
-	hashed, err := auth.HashPassword(resquestBody.Password)
 
+	if resquestBody.Email == "" {
+		respondWithError(w, http.StatusBadRequest, "Email is required", nil)
+		return
+	}
+
+	if resquestBody.Password == "" {
+		respondWithError(w, http.StatusBadRequest, "Password is required", nil)
+		return
+	}
+	hashed, err := auth.HashPassword(resquestBody.Password)
+	if err != nil {
+
+		respondWithError(w, http.StatusBadRequest, "Invalid password", err)
+		return
+
+	}
 	user, err := cfg.dbQueries.CreateUser(r.Context(), database.CreateUserParams{
 		Email:          resquestBody.Email,
 		HashedPassword: hashed,

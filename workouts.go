@@ -32,7 +32,7 @@ func (cfg *apiConfig) createWorkouts(w http.ResponseWriter, r *http.Request) {
 		Workout
 	}
 
-	userID, err := checkValidToken(w, r, cfg.secret)
+	userID, err := checkValidToken(r, cfg.secret)
 	if err != nil {
 		respondWithError(w, http.StatusUnauthorized, "Unauthorized", err)
 		return
@@ -77,7 +77,7 @@ func (cfg *apiConfig) createWorkouts(w http.ResponseWriter, r *http.Request) {
 func (cfg *apiConfig) getAllWorkouts(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
-	tokenUserID, err := checkValidToken(w, r, cfg.secret)
+	tokenUserID, err := checkValidToken(r, cfg.secret)
 	if err != nil {
 		respondWithError(w, http.StatusUnauthorized, "Unauthorized", err)
 		return
@@ -108,7 +108,7 @@ func (cfg *apiConfig) getAllWorkouts(w http.ResponseWriter, r *http.Request) {
 func (cfg *apiConfig) getWorkoutByID(w http.ResponseWriter, r *http.Request) {
 	workoutID := r.PathValue("workoutID")
 	w.Header().Set("Content-Type", "application/json")
-	tokenUserID, err := checkValidToken(w, r, cfg.secret)
+	tokenUserID, err := checkValidToken(r, cfg.secret)
 	if err != nil {
 		respondWithError(w, http.StatusUnauthorized, "Unauthorized", err)
 		return
@@ -144,7 +144,7 @@ func (cfg *apiConfig) deleteWorkoutbyID(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	userID, err := checkValidToken(w, r, cfg.secret)
+	userID, err := checkValidToken(r, cfg.secret)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Header error", err)
 		return

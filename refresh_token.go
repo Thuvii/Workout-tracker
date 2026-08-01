@@ -23,42 +23,38 @@ func (cfg *apiConfig) refreshTokenHandler(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	refreshToken, err := cfg.dbQueries.GetRefreshToken(r.Context(), token)
+	tx, err := cfg.db.BeginTx(r.Context(), nil)
 	if err != nil {
-		respondWithError(w, http.StatusNotFound, "Couldn't get user", err)
+		respondWithError(w, http.StatusInternalServerError, "could not rotate token", err)
 		return
 	}
-	if refreshToken.RevokedAt.Valid {
-		if _, err := cfg.dbQueries.RevokeAllRefreshToken(r.Context(), refreshToken.UserID); err != nil {
-			respondWithError(w, http.StatusInternalServerError, "Unauthorized", err)
-			return
-		}
-		respondWithError(w, http.StatusUnauthorized, "REUSING TOKEN", nil)
+	defer tx.Rollback()
+
+	qtx := cfg.dbQueries.WithTx(tx)
+
+	userID, err := qtx.RevokeRefreshTokenIfActive(r.Context(), token)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "could not rotate token", err)
 		return
 	}
-	if refreshToken.ExpiresAt.Before(time.Now()) {
-		respondWithError(w, http.StatusUnauthorized, "Token expired", nil)
+	newRefreshToken, err := qtx.CreateRefreshToken(r.Context(), database.CreateRefreshTokenParams{
+		Token:     auth.MakeRefreshToken(),
+		UserID:    userID,
+		ExpiresAt: time.Now().Add(60 * 24 * time.Hour),
+	})
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "could not rotate token", err)
 		return
 	}
 
-	if _, err := cfg.dbQueries.RevokeRefreshToken(r.Context(), refreshToken.Token); err != nil {
-		respondWithError(w, http.StatusInternalServerError, "Couldn't revoke old token", err)
+	if err := tx.Commit(); err != nil {
+		respondWithError(w, http.StatusInternalServerError, "could not rotate token", err)
 		return
 	}
 
 	expTime := time.Hour
 
-	accessToken, err := auth.MakeJWT(refreshToken.UserID, cfg.secret, expTime)
-	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, "System error", err)
-		return
-	}
-
-	newRefreshToken, err := cfg.dbQueries.CreateRefreshToken(r.Context(), database.CreateRefreshTokenParams{
-		Token:     auth.MakeRefreshToken(),
-		UserID:    refreshToken.UserID,
-		ExpiresAt: time.Now().Add(60 * 24 * time.Hour),
-	})
+	accessToken, err := auth.MakeJWT(userID, cfg.secret, expTime)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "System error", err)
 		return
@@ -80,7 +76,7 @@ func (cfg *apiConfig) revokeRefreshTokenHandler(w http.ResponseWriter, r *http.R
 		respondWithError(w, http.StatusUnauthorized, "Header error", err)
 		return
 	}
-	_, err = cfg.dbQueries.RevokeRefreshToken(r.Context(), token)
+	_, err = cfg.dbQueries.RevokeRefreshTokenIfActive(r.Context(), token)
 	if err != nil {
 		respondWithError(w, http.StatusUnauthorized, "Invalid refresh token error", err)
 		return
