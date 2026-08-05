@@ -2,6 +2,7 @@ package main
 
 import (
 	"database/sql"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -21,6 +22,7 @@ type apiConfig struct {
 }
 
 func main() {
+	fmt.Println("Hello, World!")
 	godotenv.Load()
 	// get secret string for jwts
 	secret_string := os.Getenv("SECRET_STRING")
@@ -49,30 +51,29 @@ func main() {
 		db:        db,
 	}
 
-	const port = "8080"
+	port := os.Getenv("PORT")
 	mux := http.NewServeMux()
 
 	// READINESS
 	mux.Handle("/app/", cfg.middlewareMetricsInc(http.StripPrefix("/app", http.FileServer(http.Dir("./app")))))
 	mux.HandleFunc("GET /admin/metrics", cfg.hitsHandler)
 	mux.HandleFunc("POST /admin/reset", cfg.handleReset)
-	mux.HandleFunc("GET /admin/decode", testDecodeJson)
 
 	// authentication
-	mux.HandleFunc("POST /api/v1/auth/register", cfg.handlerUsersRegister)
-	mux.HandleFunc("POST /api/v1/auth/login", cfg.handleUsersLogin)
-	mux.HandleFunc("PATCH /api/v1/auth/email", cfg.updateUserEmail)
-	mux.HandleFunc("PATCH /api/v1/auth/password", cfg.updateUserPassword)
+	mux.HandleFunc("POST /api/v1/auth/register", cfg.usersRegisterHandler)
+	mux.HandleFunc("POST /api/v1/auth/login", cfg.usersLoginHandler)
+	mux.HandleFunc("PATCH /api/v1/users/email", cfg.updateUserEmailHandler)
+	mux.HandleFunc("PATCH /api/v1/users/password", cfg.updateUserPasswordHandler)
 
 	// token
-	mux.HandleFunc("POST /api/v1/refresh", cfg.refreshTokenHandler)
-	mux.HandleFunc("POST /api/v1/revoke", cfg.revokeRefreshTokenHandler)
+	mux.HandleFunc("POST /api/v1/auth/refresh", cfg.refreshTokenHandler)
+	mux.HandleFunc("POST /api/v1/auth/revoke", cfg.revokeRefreshTokenHandler)
 
 	//workouts
-	mux.HandleFunc("POST /api/v1/workouts", cfg.createWorkouts)
-	mux.HandleFunc("GET /api/v1/workouts", cfg.getAllWorkouts)
-	mux.HandleFunc("GET /api/v1/workouts/{workoutID}", cfg.getWorkoutByID)
-	mux.HandleFunc("DELETE /api/v1/workouts/{workoutID}", cfg.deleteWorkoutbyID)
+	mux.HandleFunc("POST /api/v1/workouts", cfg.createWorkoutsHandler)
+	mux.HandleFunc("GET /api/v1/workouts", cfg.getAllWorkoutsHandler)
+	mux.HandleFunc("GET /api/v1/workouts/{workoutID}", cfg.getWorkoutByIDHandler)
+	mux.HandleFunc("DELETE /api/v1/workouts/{workoutID}", cfg.deleteWorkoutbyIDHandler)
 
 	server := &http.Server{
 		Addr:    ":" + port,

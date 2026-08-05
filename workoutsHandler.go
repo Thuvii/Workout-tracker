@@ -21,7 +21,7 @@ type Workout struct {
 // ==============
 // CREATE WORKOUT
 // ==============
-func (cfg *apiConfig) createWorkouts(w http.ResponseWriter, r *http.Request) {
+func (cfg *apiConfig) createWorkoutsHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	type RequestBody struct {
 		Name    string `json:"name"`
@@ -38,19 +38,19 @@ func (cfg *apiConfig) createWorkouts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	reqbody := RequestBody{}
+	requestbody := RequestBody{}
 	decoder := json.NewDecoder(r.Body)
-	err = decoder.Decode(&reqbody)
+	err = decoder.Decode(&requestbody)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Counldn't decode", err)
 		return
 	}
 
 	workout, err := cfg.dbQueries.CreateWorkout(r.Context(), database.CreateWorkoutParams{
-		Name: reqbody.Name,
+		Name: requestbody.Name,
 		Comment: sql.NullString{
-			String: reqbody.Comment,
-			Valid:  reqbody.Comment != "",
+			String: requestbody.Comment,
+			Valid:  requestbody.Comment != "",
 		},
 		UserID: userID,
 	})
@@ -74,22 +74,22 @@ func (cfg *apiConfig) createWorkouts(w http.ResponseWriter, r *http.Request) {
 // GET ALL USER WORKOUTS
 // ==============
 
-func (cfg *apiConfig) getAllWorkouts(w http.ResponseWriter, r *http.Request) {
+func (cfg *apiConfig) getAllWorkoutsHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
-	tokenUserID, err := checkValidToken(r, cfg.secret)
+	userID, err := checkValidToken(r, cfg.secret)
 	if err != nil {
 		respondWithError(w, http.StatusUnauthorized, "Unauthorized", err)
 		return
 	}
-	workouts, err := cfg.dbQueries.GetAllWorkout(r.Context(), tokenUserID)
+	workouts, err := cfg.dbQueries.GetAllWorkout(r.Context(), userID)
 	if err != nil {
 		respondWithError(w, http.StatusBadRequest, "Couldn't get workouts", err)
 		return
 	}
-	workouts_list := []Workout{}
+	workoutsList := []Workout{}
 	for _, wt := range workouts {
-		workouts_list = append(workouts_list, Workout{
+		workoutsList = append(workoutsList, Workout{
 			ID:        wt.ID,
 			Name:      wt.Name,
 			CreatedAt: wt.CreatedAt,
@@ -98,29 +98,29 @@ func (cfg *apiConfig) getAllWorkouts(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
-	respondWithJSON(w, http.StatusOK, workouts_list)
+	respondWithJSON(w, http.StatusOK, workoutsList)
 }
 
 // ==============
 // GET WORKOUT BY ID
 // ==============
 
-func (cfg *apiConfig) getWorkoutByID(w http.ResponseWriter, r *http.Request) {
+func (cfg *apiConfig) getWorkoutByIDHandler(w http.ResponseWriter, r *http.Request) {
 	workoutID := r.PathValue("workoutID")
 	w.Header().Set("Content-Type", "application/json")
-	tokenUserID, err := checkValidToken(r, cfg.secret)
+	userID, err := checkValidToken(r, cfg.secret)
 	if err != nil {
 		respondWithError(w, http.StatusUnauthorized, "Unauthorized", err)
 		return
 	}
-	parsedWorkoutID, err := uuid.Parse(workoutID)
+	workoutIDParsed, err := uuid.Parse(workoutID)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Counldn't parse id", err)
 		return
 	}
 	workout, err := cfg.dbQueries.GetWorkout(r.Context(), database.GetWorkoutParams{
-		ID:     parsedWorkoutID,
-		UserID: tokenUserID,
+		ID:     workoutIDParsed,
+		UserID: userID,
 	})
 	if err != nil {
 		respondWithError(w, http.StatusNotFound, "Counldn't get workout", err)
@@ -136,7 +136,7 @@ func (cfg *apiConfig) getWorkoutByID(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (cfg *apiConfig) deleteWorkoutbyID(w http.ResponseWriter, r *http.Request) {
+func (cfg *apiConfig) deleteWorkoutbyIDHandler(w http.ResponseWriter, r *http.Request) {
 	workoutID := r.PathValue("workoutID")
 	workoutIDParsed, err := uuid.Parse(workoutID)
 	if err != nil {
@@ -170,6 +170,63 @@ func (cfg *apiConfig) deleteWorkoutbyID(w http.ResponseWriter, r *http.Request) 
 		respondWithError(w, http.StatusInternalServerError, "Could not delete workout", err)
 		return
 	}
+
+	w.WriteHeader(http.StatusNoContent)
+
+}
+
+// ==============
+// UPDATE WORKOUT BY ID
+// ==============
+
+func (cfg *apiConfig) updateWorkoutbyIDHandler(w http.ResponseWriter, r *http.Request) {
+
+	type requestBody struct {
+		NewName    string `json:"new_name"`
+		NewComment string `json:"new_comment"`
+	}
+
+	requestbody := requestBody{}
+
+	workoutID := r.PathValue("workoutID")
+
+	workoutIDParsed, err := uuid.Parse(workoutID)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Could not parse workoutID", err)
+		return
+	}
+	userID, err := checkValidToken(r, cfg.secret)
+	if err != nil {
+		respondWithError(w, http.StatusUnauthorized, "Unauthorized", err)
+		return
+	}
+
+	workout, err := cfg.dbQueries.GetWorkout(r.Context(), database.GetWorkoutParams{
+		ID:     workoutIDParsed,
+		UserID: userID,
+	})
+	if err != nil {
+		respondWithError(w, http.StatusNotFound, "Couldn't get workout", err)
+		return
+	}
+	if workout.UserID != userID {
+		respondWithError(w, http.StatusUnauthorized, "Unauthorized", err)
+		return
+	}
+
+	err = json.NewDecoder(r.Body).Decode(&requestbody)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Could not decode request body", err)
+	}
+
+	err = cfg.dbQueries.UpdateWorkout(r.Context(), database.UpdateWorkoutParams{
+		Name: requestbody.NewName,
+		Comment: sql.NullString{
+			String: requestbody.NewComment,
+			Valid:  requestbody.NewComment != "",
+		},
+		ID: workout.ID,
+	})
 
 	w.WriteHeader(http.StatusNoContent)
 

@@ -24,3 +24,10 @@ AND user_id = $2;
 -- name: DeleteWorkout :exec
 DELETE FROM workouts
 WHERE id = $1;
+
+-- name: UpdateWorkout :exec
+UPDATE workouts
+SET name = $1,
+comment = $2,
+updated_at = NOW()
+WHERE id = $3;

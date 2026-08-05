@@ -9,11 +9,11 @@ import (
 
 func (cfg *apiConfig) refreshTokenHandler(w http.ResponseWriter, r *http.Request) {
 	if r.ContentLength > 0 {
-		respondWithError(w, http.StatusNotAcceptable, "Request body is not allowed for this endpoint", nil)
+		respondWithError(w, http.StatusBadRequest, "Request body is not allowed for this endpoint", nil)
 		return
 	}
 
-	type RespBody struct {
+	type ResponseBody struct {
 		Token        string `json:"token"`
 		RefreshToken string `json:"refresh_token"`
 	}
@@ -34,7 +34,7 @@ func (cfg *apiConfig) refreshTokenHandler(w http.ResponseWriter, r *http.Request
 
 	userID, err := qtx.RevokeRefreshTokenIfActive(r.Context(), token)
 	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, "could not rotate token", err)
+		respondWithError(w, http.StatusUnauthorized, "could not rotate token", err)
 		return
 	}
 	newRefreshToken, err := qtx.CreateRefreshToken(r.Context(), database.CreateRefreshTokenParams{
@@ -60,7 +60,7 @@ func (cfg *apiConfig) refreshTokenHandler(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	respondWithJSON(w, http.StatusOK, RespBody{
+	respondWithJSON(w, http.StatusOK, ResponseBody{
 		Token:        accessToken,
 		RefreshToken: newRefreshToken.Token,
 	})

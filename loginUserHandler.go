@@ -8,33 +8,33 @@ import (
 	"tracker/internal/database"
 )
 
-func (cfg *apiConfig) handleUsersLogin(w http.ResponseWriter, r *http.Request) {
+func (cfg *apiConfig) usersLoginHandler(w http.ResponseWriter, r *http.Request) {
 	type RequestBody struct {
 		Email            string `json:"email"`
 		Password         string `json:"password"`
 		ExpiresInSeconds int    `json:"expires_in_seconds"`
 	}
 
-	type response struct {
+	type ResponseBody struct {
 		User
 		Token        string `json:"token"`
 		RefreshToken string `json:"refresh_token"`
 	}
 
-	reqbody := RequestBody{}
+	requestbody := RequestBody{}
 	decoder := json.NewDecoder(r.Body)
-	err := decoder.Decode(&reqbody)
+	err := decoder.Decode(&requestbody)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Couldn't decode request", err)
 		return
 	}
-	user, err := cfg.dbQueries.GetUserbyEmail(r.Context(), reqbody.Email)
+	user, err := cfg.dbQueries.GetUserbyEmail(r.Context(), requestbody.Email)
 	if err != nil {
 		respondWithError(w, http.StatusUnauthorized, "Incorrect email or password", err)
 		return
 	}
-	hash_check, err := auth.CheckPasswordHash(reqbody.Password, user.HashedPassword)
-	if err != nil || !hash_check {
+	check, err := auth.CheckPasswordHash(requestbody.Password, user.HashedPassword)
+	if err != nil || !check {
 		respondWithError(w, http.StatusUnauthorized, "Incorrect email or password", err)
 		return
 	}
@@ -57,7 +57,7 @@ func (cfg *apiConfig) handleUsersLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	respondWithJSON(w, http.StatusOK, response{
+	respondWithJSON(w, http.StatusOK, ResponseBody{
 		User: User{
 			ID:        user.ID,
 			CreatedAt: user.CreatedAt,

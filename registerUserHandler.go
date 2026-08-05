@@ -17,7 +17,7 @@ type User struct {
 	Email     string    `json:"email"`
 }
 
-func (cfg *apiConfig) handlerUsersRegister(w http.ResponseWriter, r *http.Request) {
+func (cfg *apiConfig) usersRegisterHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
 	type RequestBody struct {
@@ -41,7 +41,7 @@ func (cfg *apiConfig) handlerUsersRegister(w http.ResponseWriter, r *http.Reques
 		respondWithError(w, http.StatusBadRequest, "Password is required", nil)
 		return
 	}
-	hashed, err := auth.HashPassword(resquestBody.Password)
+	hashedPassword, err := auth.HashPassword(resquestBody.Password)
 	if err != nil {
 
 		respondWithError(w, http.StatusBadRequest, "Invalid password", err)
@@ -50,7 +50,7 @@ func (cfg *apiConfig) handlerUsersRegister(w http.ResponseWriter, r *http.Reques
 	}
 	user, err := cfg.dbQueries.CreateUser(r.Context(), database.CreateUserParams{
 		Email:          resquestBody.Email,
-		HashedPassword: hashed,
+		HashedPassword: hashedPassword,
 	})
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Couldn't create user", err)

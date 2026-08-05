@@ -1,0 +1,152 @@
+package main
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"time"
+	"tracker/internal/auth"
+	"tracker/internal/database"
+)
+
+// ////////////////////////////
+// TEST REGISTER USER
+func TestHandlerRegister(t *testing.T) {
+	cfg := setUpApi(t)
+	// email := fmt.Sprintf(
+	// 	"user-%d@test.com",
+	// 	time.Now().UnixNano(),
+	// )
+	tests := []struct {
+		name       string
+		body       string
+		wantStatus int
+	}{
+		{
+			name:       "valid info",
+			body:       `{"email": "user2@gmail.com", "password": "4321"}`,
+			wantStatus: http.StatusCreated,
+		},
+		{
+			name:       "no password",
+			body:       `{"email": "user2@gmail.com", "password": ""}`,
+			wantStatus: http.StatusBadRequest,
+		},
+		{
+			name:       "no email",
+			body:       `{"email": "", "password": "4321"}`,
+			wantStatus: http.StatusBadRequest,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg.resetDB(t, cfg.db)
+			rec := registerUser(t, cfg, tt.body)
+			if rec.Code != tt.wantStatus {
+				t.Fatalf("Expected %d, got %d", tt.wantStatus, rec.Code)
+			}
+		})
+	}
+
+}
+
+// ////////////////////////////
+// TEST LOGIN USER
+func TestHandlerLogin(t *testing.T) {
+	cfg := setUpApi(t)
+
+	tests := []struct {
+		name         string
+		registerBody string
+		loginBody    string
+		wantStatus   int
+	}{
+		{
+			name:         "valid login",
+			registerBody: `{"email": "user2@gmail.com", "password": "4321"}`,
+			loginBody:    `{"email": "user2@gmail.com", "password": "4321"}`,
+			wantStatus:   http.StatusOK,
+		},
+		{
+			name:         "wrong password",
+			registerBody: `{"email": "user2@gmail.com", "password": "4321"}`,
+			loginBody:    `{"email": "user2@gmail.com", "password": "1234"}`,
+			wantStatus:   http.StatusUnauthorized,
+		},
+		{
+			name:         "invalid email",
+			registerBody: `{"email": "user2@gmail.com", "password": "4321"}`,
+			loginBody:    `{"email": "wronguser1@gmail.com", "password": "4321"}`,
+			wantStatus:   http.StatusUnauthorized,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg.resetDB(t, cfg.db)
+			registerUser(t, cfg, tt.registerBody)
+			rec := loginUser(t, cfg, tt.loginBody)
+			if rec.Code != tt.wantStatus {
+				t.Fatalf("Expected %d, got %d", tt.wantStatus, rec.Code)
+			}
+		})
+	}
+}
+
+func TestRefreshToken(t *testing.T) {
+	cfg := setUpApi(t)
+	mockUserBody := `{"email":"mockuser@gmail.com","password":"1234"}`
+	user := createTestUser(t, cfg, mockUserBody)
+	expriedRefreshToken, err := cfg.dbQueries.CreateRefreshToken(context.Background(), database.CreateRefreshTokenParams{
+		Token:     auth.MakeRefreshToken(),
+		UserID:    user.ID,
+		ExpiresAt: time.Now().Add(-1 * time.Hour),
+	})
+	if err != nil {
+		t.Fatal("Fail to create refresh token")
+	}
+
+	tests := []struct {
+		name       string
+		authHeader string
+		wantStatus int
+	}{
+		{
+			name:       "Valid auth header",
+			authHeader: "Bearer " + user.RefreshToken,
+			wantStatus: http.StatusOK,
+		},
+		{
+			name:       "expired refresh token",
+			authHeader: "Bearer " + expriedRefreshToken.Token,
+			wantStatus: http.StatusUnauthorized,
+		},
+		{
+			name:       "Invalid header",
+			authHeader: "Bearer " + "not a real refresh token",
+			wantStatus: http.StatusUnauthorized,
+		},
+		{
+			name:       "Missing header",
+			authHeader: "",
+			wantStatus: http.StatusUnauthorized,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/refresh", nil)
+			if tt.authHeader != "" {
+				req.Header.Set("Authorization", tt.authHeader)
+			}
+			rec := httptest.NewRecorder()
+			cfg.refreshTokenHandler(rec, req)
+
+			if rec.Code != tt.wantStatus {
+				t.Errorf("got status %d, want %d, body: %s", rec.Code, tt.wantStatus, rec.Body.String())
+			}
+		})
+	}
+}

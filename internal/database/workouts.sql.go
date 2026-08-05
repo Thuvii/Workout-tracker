@@ -115,3 +115,22 @@ func (q *Queries) GetWorkout(ctx context.Context, arg GetWorkoutParams) (Workout
 	)
 	return i, err
 }
+
+const updateWorkout = `-- name: UpdateWorkout :exec
+UPDATE workouts
+SET name = $1,
+comment = $2,
+updated_at = NOW()
+WHERE id = $3
+`
+
+type UpdateWorkoutParams struct {
+	Name    string
+	Comment sql.NullString
+	ID      uuid.UUID
+}
+
+func (q *Queries) UpdateWorkout(ctx context.Context, arg UpdateWorkoutParams) error {
+	_, err := q.db.ExecContext(ctx, updateWorkout, arg.Name, arg.Comment, arg.ID)
+	return err
+}
