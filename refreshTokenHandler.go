@@ -68,7 +68,7 @@ func (cfg *apiConfig) refreshTokenHandler(w http.ResponseWriter, r *http.Request
 
 func (cfg *apiConfig) revokeRefreshTokenHandler(w http.ResponseWriter, r *http.Request) {
 	if r.ContentLength > 0 {
-		respondWithError(w, http.StatusNotAcceptable, "Request body is not allowed for this endpoint", nil)
+		respondWithError(w, http.StatusBadRequest, "Request body is not allowed for this endpoint", nil)
 		return
 	}
 	token, err := auth.GetBearerToken(r.Header)

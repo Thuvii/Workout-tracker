@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -149,4 +150,61 @@ func TestRefreshToken(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestRevokeRefreshToken(t *testing.T) {
+	cfg := setUpApi(t)
+	mockUserBody := `{"email":"mockuser@gmail.com","password":"1234"}`
+	user := createTestUser(t, cfg, mockUserBody)
+	revokedRefreashToken, err := cfg.dbQueries.CreateRefreshToken(context.Background(), database.CreateRefreshTokenParams{
+		Token:     auth.MakeRefreshToken(),
+		UserID:    user.ID,
+		ExpiresAt: time.Now().Add(1 * time.Hour),
+		RevokedAt: sql.NullTime{
+			Time:  time.Now(),
+			Valid: true,
+		},
+	})
+	if err != nil {
+		t.Fatal("Fail to create refresh token")
+	}
+
+	tests := []struct {
+		name       string
+		authHeader string
+		wantStatus int
+	}{
+		{
+			name:       "valid token",
+			authHeader: "Bearer " + user.RefreshToken,
+			wantStatus: http.StatusNoContent,
+		},
+		{
+			name:       "revoked token",
+			authHeader: "Bearer " + revokedRefreashToken.Token,
+			wantStatus: http.StatusUnauthorized,
+		},
+		{
+			name:       "invalid header",
+			authHeader: "Bearer " + "token hehehe",
+			wantStatus: http.StatusUnauthorized,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/revoke", nil)
+			if tt.authHeader != "" {
+				req.Header.Set("Authorization", tt.authHeader)
+			}
+			rec := httptest.NewRecorder()
+
+			cfg.revokeRefreshTokenHandler(rec, req)
+
+			if rec.Code != tt.wantStatus {
+				t.Errorf("got status %d, want %d", rec.Code, tt.wantStatus)
+			}
+		})
+	}
+
 }
