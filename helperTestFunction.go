@@ -13,12 +13,6 @@ import (
 	"github.com/joho/godotenv"
 )
 
-type loginResp struct {
-	User
-	Token        string `json:"token"`
-	RefreshToken string `json:"refresh_token"`
-}
-
 // ///////////////////////////
 // HELPER FUNCTION
 
@@ -53,6 +47,8 @@ func setUpApi(t *testing.T) *apiConfig {
 
 // RESET DATABASE
 func (cfg *apiConfig) resetDB(t *testing.T, db *sql.DB) {
+	t.Helper()
+
 	req := httptest.NewRequest("POST", "/admin/reset", nil)
 	rec := httptest.NewRecorder()
 	cfg.handleReset(rec, req)
@@ -64,10 +60,10 @@ func (cfg *apiConfig) resetDB(t *testing.T, db *sql.DB) {
 }
 
 // REGISTER AND LOGIN HELPER
-func registerUser(t *testing.T, cfg *apiConfig, body string) *httptest.ResponseRecorder {
+func registerUserTest(t *testing.T, cfg *apiConfig, userBody string) *httptest.ResponseRecorder {
 	t.Helper()
 
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/register", strings.NewReader(body))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/register", strings.NewReader(userBody))
 	rec := httptest.NewRecorder()
 
 	cfg.usersRegisterHandler(rec, req)
@@ -75,10 +71,15 @@ func registerUser(t *testing.T, cfg *apiConfig, body string) *httptest.ResponseR
 	return rec
 }
 
-func loginUser(t *testing.T, cfg *apiConfig, body string) *httptest.ResponseRecorder {
+func setHeaderAuthTest(t *testing.T, req *http.Request, token string) {
+	t.Helper()
+	req.Header.Set("Authorization", "Bearer "+token)
+}
+
+func loginUserTest(t *testing.T, cfg *apiConfig, userBody string) *httptest.ResponseRecorder {
 	t.Helper()
 
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", strings.NewReader(body))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", strings.NewReader(userBody))
 	rec := httptest.NewRecorder()
 
 	cfg.usersLoginHandler(rec, req)
@@ -86,16 +87,32 @@ func loginUser(t *testing.T, cfg *apiConfig, body string) *httptest.ResponseReco
 	return rec
 }
 
-func createTestUser(t *testing.T, cfg *apiConfig, body string) loginResp {
+func createUserTest(t *testing.T, cfg *apiConfig, userBody string) LoginResp {
 	t.Helper()
-	registerUser(t, cfg, body)
-	rec := loginUser(t, cfg, body)
-	login := loginResp{}
+	registerUserTest(t, cfg, userBody)
+	rec := loginUserTest(t, cfg, userBody)
+	login := LoginResp{}
 	err := json.NewDecoder(rec.Body).Decode(&login)
 	if err != nil {
 		t.Fatal("Fail to deocde response body")
-		return loginResp{}
+		return LoginResp{}
 	}
 	return login
+
+}
+
+func createWorkoutTest(t *testing.T, cfg *apiConfig, workoutBody, token string) Workout {
+	t.Helper()
+	reqCreate := httptest.NewRequest("POST", "/api/v1/workouts", strings.NewReader(workoutBody))
+	reqCreate.Header.Set("Authorization", "Bearer "+token)
+	recCreate := httptest.NewRecorder()
+	cfg.createWorkoutsHandler(recCreate, reqCreate)
+	workout := Workout{}
+	err := json.NewDecoder(recCreate.Body).Decode(&workout)
+	if err != nil {
+		t.Fatal("Fail to deocde response body")
+		return Workout{}
+	}
+	return workout
 
 }

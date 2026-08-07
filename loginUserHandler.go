@@ -9,19 +9,19 @@ import (
 )
 
 func (cfg *apiConfig) usersLoginHandler(w http.ResponseWriter, r *http.Request) {
-	type RequestBody struct {
+	type requestBody struct {
 		Email            string `json:"email"`
 		Password         string `json:"password"`
 		ExpiresInSeconds int    `json:"expires_in_seconds"`
 	}
 
-	type ResponseBody struct {
+	type responseBody struct {
 		User
 		Token        string `json:"token"`
 		RefreshToken string `json:"refresh_token"`
 	}
 
-	requestbody := RequestBody{}
+	requestbody := requestBody{}
 	decoder := json.NewDecoder(r.Body)
 	err := decoder.Decode(&requestbody)
 	if err != nil {
@@ -57,7 +57,7 @@ func (cfg *apiConfig) usersLoginHandler(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	respondWithJSON(w, http.StatusOK, ResponseBody{
+	respondWithJSON(w, http.StatusOK, responseBody{
 		User: User{
 			ID:        user.ID,
 			CreatedAt: user.CreatedAt,

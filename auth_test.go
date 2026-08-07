@@ -44,7 +44,7 @@ func TestHandlerRegister(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			cfg.resetDB(t, cfg.db)
-			rec := registerUser(t, cfg, tt.body)
+			rec := registerUserTest(t, cfg, tt.body)
 			if rec.Code != tt.wantStatus {
 				t.Fatalf("Expected %d, got %d", tt.wantStatus, rec.Code)
 			}
@@ -87,8 +87,8 @@ func TestHandlerLogin(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			cfg.resetDB(t, cfg.db)
-			registerUser(t, cfg, tt.registerBody)
-			rec := loginUser(t, cfg, tt.loginBody)
+			registerUserTest(t, cfg, tt.registerBody)
+			rec := loginUserTest(t, cfg, tt.loginBody)
 			if rec.Code != tt.wantStatus {
 				t.Fatalf("Expected %d, got %d", tt.wantStatus, rec.Code)
 			}
@@ -98,8 +98,10 @@ func TestHandlerLogin(t *testing.T) {
 
 func TestRefreshToken(t *testing.T) {
 	cfg := setUpApi(t)
+	cfg.resetDB(t, cfg.db)
+
 	mockUserBody := `{"email":"mockuser@gmail.com","password":"1234"}`
-	user := createTestUser(t, cfg, mockUserBody)
+	user := createUserTest(t, cfg, mockUserBody)
 	expriedRefreshToken, err := cfg.dbQueries.CreateRefreshToken(context.Background(), database.CreateRefreshTokenParams{
 		Token:     auth.MakeRefreshToken(),
 		UserID:    user.ID,
@@ -126,7 +128,7 @@ func TestRefreshToken(t *testing.T) {
 		},
 		{
 			name:       "Invalid header",
-			authHeader: "Bearer " + "not a real refresh token",
+			authHeader: "Bearer " + "notarealrefreshtoken",
 			wantStatus: http.StatusUnauthorized,
 		},
 		{
@@ -154,8 +156,10 @@ func TestRefreshToken(t *testing.T) {
 
 func TestRevokeRefreshToken(t *testing.T) {
 	cfg := setUpApi(t)
+	cfg.resetDB(t, cfg.db)
+
 	mockUserBody := `{"email":"mockuser@gmail.com","password":"1234"}`
-	user := createTestUser(t, cfg, mockUserBody)
+	user := createUserTest(t, cfg, mockUserBody)
 	revokedRefreashToken, err := cfg.dbQueries.CreateRefreshToken(context.Background(), database.CreateRefreshTokenParams{
 		Token:     auth.MakeRefreshToken(),
 		UserID:    user.ID,

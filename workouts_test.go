@@ -2,57 +2,74 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/google/uuid"
 )
 
-/////////////////////////////////
+// ///////////////////////////////
 // TEST CREATE WORKOUT
 
 func TestCreateWorkout(t *testing.T) {
 	cfg := setUpApi(t)
 
-	type Workout struct {
-		ID        uuid.UUID `json:"id"`
-		Name      string    `json:"name"`
-		CreatedAt time.Time `json:"created_at"`
-		UpdatedAt time.Time `json:"updated_at"`
-		Comment   string    `json:"comment"`
-	}
-
-	type Login struct {
-		Token string `json:"token"`
-	}
-
-	mockReq := httptest.NewRequest("POST", "/api/v1/auth/register", strings.NewReader(`{"email":"mockUser@gmail.com","password":"1234"}`))
-	mockRec := httptest.NewRecorder()
-	cfg.usersRegisterHandler(mockRec, mockReq)
-
 	tests := []struct {
-		name         string
-		registerBody string
-		loginBody    string
-		body         string
-		wantStatus   int
+		name       string
+		user       string
+		body       string
+		wantStatus int
 	}{
 		{
-			name:         "valid information",
-			registerBody: `{"email":"user1@gmail.com","password":"1234"}`,
-			loginBody:    `{"email":"user1@gmail.com","password":"1234"}`,
-			body:         `{"name":"workout1", "comment":"be careful for those strap"}`,
-			wantStatus:   http.StatusCreated,
+			name:       "valid information",
+			user:       `{"email":"user1@gmail.com","password":"1234"}`,
+			body:       `{"name":"workout1", "comment":"be careful for those strap"}`,
+			wantStatus: http.StatusCreated,
 		},
 		{
-			name:         "wrong user",
-			registerBody: `{"email":"user1@gmail.com","password":"1234"}`,
-			loginBody:    `{"email":"mockUser@gmail.com","password":"1234"}`,
-			body:         `{"name":"workout2", "comment":""}`,
-			wantStatus:   http.StatusUnauthorized,
+			name:       "invalid name",
+			user:       `{"email":"mockUser@gmail.com","password":"1234"}`,
+			body:       `{"name":"", "comment":""}`,
+			wantStatus: http.StatusBadRequest,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			login := createUserTest(t, cfg, tt.user)
+			reqCreate := httptest.NewRequest("POST", "/api/v1/workouts", strings.NewReader(tt.body))
+			recCreate := httptest.NewRecorder()
+			reqCreate.Header.Set("Authorization", "Bearer "+login.Token)
+			cfg.createWorkoutsHandler(recCreate, reqCreate)
+
+			if recCreate.Code != tt.wantStatus {
+				t.Errorf("%s: expected %d, got %d", tt.name, tt.wantStatus, recCreate.Code)
+			}
+			cfg.resetDB(t, cfg.db)
+
+		})
+	}
+}
+
+func TestGetAllWorkouts(t *testing.T) {
+	cfg := setUpApi(t)
+	tests := []struct {
+		name          string
+		workoutNumber int
+		wantStatus    int
+	}{
+		{
+			name:          "Normal test",
+			workoutNumber: 10,
+			wantStatus:    http.StatusOK,
+		},
+		{
+			name:          "zero workout",
+			workoutNumber: 0,
+			wantStatus:    http.StatusOK,
 		},
 	}
 
@@ -60,29 +77,159 @@ func TestCreateWorkout(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			cfg.resetDB(t, cfg.db)
 
-			reqRegister := httptest.NewRequest("POST", "/api/v1/auth/register", strings.NewReader(tt.registerBody))
-			recRegister := httptest.NewRecorder()
-			cfg.usersRegisterHandler(recRegister, reqRegister)
+			user := createUserTest(t, cfg, `{"email":"mockUser@gmail.com","password":"1234"}`)
+			for i := 0; i < tt.workoutNumber; i++ {
+				workoutBody := fmt.Sprintf(`{"name":"workout%d","comment":"comment%d"}`, i, i)
+				createWorkoutTest(t, cfg, workoutBody, user.Token)
+			}
 
-			reqLogin := httptest.NewRequest("POST", "/api/v1/auth/login", strings.NewReader(tt.loginBody))
-			recLogin := httptest.NewRecorder()
-			cfg.usersLoginHandler(recLogin, reqLogin)
-			login := Login{}
-			err := json.NewDecoder(recLogin.Body).Decode(&login)
+			req := httptest.NewRequest(http.MethodGet, "/api/v1/workouts", nil)
+			req.Header.Set("Authorization", "Bearer "+user.Token)
+			rec := httptest.NewRecorder()
+			cfg.getAllWorkoutsHandler(rec, req)
+
+			if rec.Code != tt.wantStatus {
+				t.Fatalf("Expected %d, got %d", tt.wantStatus, rec.Code)
+			}
+
+			var workouts []Workout
+			err := json.NewDecoder(rec.Body).Decode(&workouts)
 			if err != nil {
-				t.Fatalf("could not decode response: %v", err)
+				t.Fatalf("failed to decode response: %v", err)
 			}
-
-			reqCreate := httptest.NewRequest("POST", "/api/v1/workouts", strings.NewReader(tt.body))
-			recCreate := httptest.NewRecorder()
-			reqCreate.Header.Set("Authorization", "Bearer "+login.Token)
-			cfg.createWorkoutsHandler(recCreate, reqCreate)
-
-			if recCreate.Code != tt.wantStatus {
-				t.Fatalf("%s: expected %d, got %d", tt.name, tt.wantStatus, recCreate.Code)
+			if len(workouts) != tt.workoutNumber {
+				t.Fatalf("Expected %d workouts, got %d", tt.workoutNumber, len(workouts))
 			}
-
 		})
 	}
+}
 
+func TestGetWorkoutbyID(t *testing.T) {
+	cfg := setUpApi(t)
+
+	tests := []struct {
+		name        string
+		userBody    string
+		workoutBody string
+		workoutID   string
+		wantStatus  int
+		wantError   bool
+	}{
+		{
+			name:        "valid infor",
+			userBody:    `{"email":"mockUser@gmail.com","password":"1234"}`,
+			workoutBody: `{"name":"workout1", "comment":"be careful for those strap"}`,
+			workoutID:   "",
+			wantStatus:  http.StatusOK,
+			wantError:   false,
+		},
+		{
+			name:        "Wrong ID",
+			userBody:    `{"email":"mockUser@gmail.com","password":"1234"}`,
+			workoutBody: `{"name":"workout1", "comment":"be careful for those strap"}`,
+			workoutID:   uuid.New().String(),
+			wantStatus:  http.StatusNotFound,
+			wantError:   true,
+		},
+		{
+			name:        "Invalid ID",
+			userBody:    `{"email":"mockUser@gmail.com","password":"1234"}`,
+			workoutBody: `{"name":"workout1", "comment":"be careful for those strap"}`,
+			workoutID:   "invalidID",
+			wantStatus:  http.StatusInternalServerError,
+			wantError:   true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg.resetDB(t, cfg.db)
+
+			user := createUserTest(t, cfg, tt.userBody)
+			created := createWorkoutTest(t, cfg, tt.workoutBody, user.Token)
+
+			ID := created.ID.String()
+			if tt.workoutID != "" {
+				ID = tt.workoutID
+			}
+
+			req := httptest.NewRequest(http.MethodGet, "/api/v1/workouts/{workoutID}", nil)
+			req.SetPathValue("workoutID", ID)
+			req.Header.Set("Authorization", "Bearer "+user.Token)
+			rec := httptest.NewRecorder()
+
+			cfg.getWorkoutByIDHandler(rec, req)
+			if rec.Code != tt.wantStatus {
+				t.Fatalf("Expected %d, got %d", tt.wantStatus, rec.Code)
+			}
+			get := Workout{}
+			err := json.NewDecoder(rec.Body).Decode(&get)
+			if err != nil {
+				t.Fatalf("failed to decode response: %v", err)
+			}
+			if (get.ID != created.ID) != tt.wantError {
+				t.Fatalf("Expected %v, got %v", created.Name, get.Name)
+			}
+		})
+	}
+}
+
+func TestDeleteWorkoutbyID(t *testing.T) {
+	cfg := setUpApi(t)
+
+	tests := []struct {
+		name        string
+		userBody    string
+		workoutBody string
+		workoutID   string
+		wantStatus  int
+		wantError   bool
+	}{
+		{
+			name:        "valid infor",
+			userBody:    `{"email":"mockUser@gmail.com","password":"1234"}`,
+			workoutBody: `{"name":"workout1", "comment":"be careful for those strap"}`,
+			workoutID:   "",
+			wantStatus:  http.StatusNoContent,
+			wantError:   false,
+		},
+		{
+			name:        "Wrong ID",
+			userBody:    `{"email":"mockUser@gmail.com","password":"1234"}`,
+			workoutBody: `{"name":"workout1", "comment":"be careful for those strap"}`,
+			workoutID:   uuid.New().String(),
+			wantStatus:  http.StatusNotFound,
+			wantError:   true,
+		},
+		{
+			name:        "Invalid ID",
+			userBody:    `{"email":"mockUser@gmail.com","password":"1234"}`,
+			workoutBody: `{"name":"workout1", "comment":"be careful for those strap"}`,
+			workoutID:   "invalidID",
+			wantStatus:  http.StatusInternalServerError,
+			wantError:   true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg.resetDB(t, cfg.db)
+			user := createUserTest(t, cfg, tt.userBody)
+			created := createWorkoutTest(t, cfg, tt.workoutBody, user.Token)
+
+			ID := created.ID.String()
+			if tt.workoutID != "" {
+				ID = tt.workoutID
+			}
+
+			req := httptest.NewRequest(http.MethodGet, "/api/v1/workouts/{workoutID}", nil)
+			req.SetPathValue("workoutID", ID)
+			req.Header.Set("Authorization", "Bearer "+user.Token)
+			rec := httptest.NewRecorder()
+			cfg.deleteWorkoutbyIDHandler(rec, req)
+			if rec.Code != tt.wantStatus {
+				t.Fatalf("Expected %d, got %d", tt.wantStatus, rec.Code)
+			}
+		})
+	}
 }

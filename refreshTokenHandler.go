@@ -1,6 +1,8 @@
 package main
 
 import (
+	"database/sql"
+	"errors"
 	"net/http"
 	"time"
 	"tracker/internal/auth"
@@ -13,11 +15,11 @@ func (cfg *apiConfig) refreshTokenHandler(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	type ResponseBody struct {
+	type responseBody struct {
 		Token        string `json:"token"`
 		RefreshToken string `json:"refresh_token"`
 	}
-	token, err := auth.GetBearerToken(r.Header)
+	refreshToken, err := auth.GetBearerToken(r.Header)
 	if err != nil {
 		respondWithError(w, http.StatusUnauthorized, "Header error", err)
 		return
@@ -32,9 +34,14 @@ func (cfg *apiConfig) refreshTokenHandler(w http.ResponseWriter, r *http.Request
 
 	qtx := cfg.dbQueries.WithTx(tx)
 
-	userID, err := qtx.RevokeRefreshTokenIfActive(r.Context(), token)
+	userID, err := qtx.RevokeRefreshTokenIfActive(r.Context(), refreshToken)
 	if err != nil {
-		respondWithError(w, http.StatusUnauthorized, "could not rotate token", err)
+		if errors.Is(err, sql.ErrNoRows) {
+			respondWithError(w, http.StatusUnauthorized, "invalid or inactive token", nil)
+			return
+		}
+
+		respondWithError(w, http.StatusInternalServerError, "internal server error", err)
 		return
 	}
 	newRefreshToken, err := qtx.CreateRefreshToken(r.Context(), database.CreateRefreshTokenParams{
@@ -60,7 +67,7 @@ func (cfg *apiConfig) refreshTokenHandler(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	respondWithJSON(w, http.StatusOK, ResponseBody{
+	respondWithJSON(w, http.StatusOK, responseBody{
 		Token:        accessToken,
 		RefreshToken: newRefreshToken.Token,
 	})
@@ -71,14 +78,19 @@ func (cfg *apiConfig) revokeRefreshTokenHandler(w http.ResponseWriter, r *http.R
 		respondWithError(w, http.StatusBadRequest, "Request body is not allowed for this endpoint", nil)
 		return
 	}
-	token, err := auth.GetBearerToken(r.Header)
+	refreshToken, err := auth.GetBearerToken(r.Header)
 	if err != nil {
 		respondWithError(w, http.StatusUnauthorized, "Header error", err)
 		return
 	}
-	_, err = cfg.dbQueries.RevokeRefreshTokenIfActive(r.Context(), token)
+	_, err = cfg.dbQueries.RevokeRefreshTokenIfActive(r.Context(), refreshToken)
 	if err != nil {
-		respondWithError(w, http.StatusUnauthorized, "Invalid refresh token error", err)
+		if errors.Is(err, sql.ErrNoRows) {
+			respondWithError(w, http.StatusUnauthorized, "invalid or inactive token", nil)
+			return
+		}
+
+		respondWithError(w, http.StatusInternalServerError, "internal server error", err)
 		return
 	}
 
