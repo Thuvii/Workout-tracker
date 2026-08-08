@@ -13,12 +13,12 @@ func (cfg *apiConfig) updateUserEmailHandler(w http.ResponseWriter, r *http.Requ
 		respondWithError(w, http.StatusUnauthorized, "Unauthorized", err)
 		return
 	}
-	type responseBody struct {
+	type requestBody struct {
 		Password string `json:"password"`
 		NewEmail string `json:"email"`
 	}
 
-	responsebody := responseBody{}
+	responsebody := requestBody{}
 
 	decoder := json.NewDecoder(r.Body)
 
@@ -48,7 +48,7 @@ func (cfg *apiConfig) updateUserEmailHandler(w http.ResponseWriter, r *http.Requ
 		respondWithError(w, http.StatusInternalServerError, "Could not update user", err)
 		return
 	}
-	w.WriteHeader(http.StatusOK)
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (cfg *apiConfig) updateUserPasswordHandler(w http.ResponseWriter, r *http.Request) {
@@ -57,12 +57,12 @@ func (cfg *apiConfig) updateUserPasswordHandler(w http.ResponseWriter, r *http.R
 		respondWithError(w, http.StatusUnauthorized, "Unauthorized", err)
 		return
 	}
-	type responseBody struct {
+	type requestBody struct {
 		Password    string `json:"password"`
 		NewPassword string `json:"new_password"`
 	}
 
-	responsebody := responseBody{}
+	responsebody := requestBody{}
 	decoder := json.NewDecoder(r.Body)
 	err = decoder.Decode(&responsebody)
 	if err != nil {

@@ -11,6 +11,25 @@ import (
 	"github.com/google/uuid"
 )
 
+type Exercise struct {
+	ID        uuid.UUID
+	UserID    uuid.NullUUID
+	Name      string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type Exerciseset struct {
+	ID         uuid.UUID
+	WorkoutID  uuid.UUID
+	ExerciseID uuid.UUID
+	Unit       string
+	Repetition int32
+	Weight     string
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
 type Refreshtoken struct {
 	Token     string
 	CreatedAt time.Time

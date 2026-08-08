@@ -75,6 +75,13 @@ func main() {
 	mux.HandleFunc("GET /api/v1/workouts/{workoutID}", cfg.getWorkoutByIDHandler)
 	mux.HandleFunc("DELETE /api/v1/workouts/{workoutID}", cfg.deleteWorkoutbyIDHandler)
 
+	//exercises
+	mux.HandleFunc("POST /api/v1/exercises", cfg.createExerciseHandler)
+	mux.HandleFunc("GET /api/v1/exercises", cfg.getExercisesHandler)
+	mux.HandleFunc("PUT /api/v1/exercises/{exerciseID}", cfg.updateExercisesHandler)
+	mux.HandleFunc("POST /api/v1/exercises/{exerciseID}", cfg.createExerciseHandler)
+
+	//exerciseSets
 	server := &http.Server{
 		Addr:    ":" + port,
 		Handler: mux,
