@@ -5,7 +5,7 @@ CREATE TABLE exerciseSets(
     exercise_id UUID NOT NULL REFERENCES exercises(id) ON DELETE CASCADE,
     unit TEXT NOT NULL DEFAULT 'lb',
     repetition INTEGER NOT NULL,
-    weight NUMERIC NOT NULL,
+    weight INTEGER NOT NULL,
     created_at TIMESTAMP NOT NULL,
     updated_at TIMESTAMP NOT NULL
 

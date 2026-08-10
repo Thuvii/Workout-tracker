@@ -17,3 +17,12 @@ func (q *Queries) Reset(ctx context.Context) error {
 	_, err := q.db.ExecContext(ctx, reset)
 	return err
 }
+
+const resetExercise = `-- name: ResetExercise :exec
+DELETE FROM exercises
+`
+
+func (q *Queries) ResetExercise(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, resetExercise)
+	return err
+}

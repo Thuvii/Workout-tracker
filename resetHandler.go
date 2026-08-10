@@ -12,10 +12,14 @@ func (cfg *apiConfig) handleReset(w http.ResponseWriter, r *http.Request) {
 	cfg.fileserverHits.Store(0)
 	err := cfg.dbQueries.Reset(r.Context())
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		w.Write([]byte("Failed to reset the database: " + err.Error()))
+		respondWithError(w, http.StatusInternalServerError, "Couldn't reset users table", err)
 		return
 	}
-	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("Hits reset to 0 and database reset to empty"))
+	err = cfg.dbQueries.ResetExercise(r.Context())
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Couldn't reset exercises table", err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+	w.Write([]byte("Databases has reset to empty"))
 }

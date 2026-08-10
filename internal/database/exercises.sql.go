@@ -93,6 +93,26 @@ func (q *Queries) GetExercises(ctx context.Context, userID uuid.NullUUID) ([]Exe
 	return items, nil
 }
 
+const getExercisesbyID = `-- name: GetExercisesbyID :one
+SELECT id, user_id, name, created_at, updated_at
+FROM exercises
+WHERE id = $1
+ORDER BY name
+`
+
+func (q *Queries) GetExercisesbyID(ctx context.Context, id uuid.UUID) (Exercise, error) {
+	row := q.db.QueryRowContext(ctx, getExercisesbyID, id)
+	var i Exercise
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Name,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const updateExercise = `-- name: UpdateExercise :exec
 UPDATE exercises
 SET name = $1, 

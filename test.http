@@ -12,16 +12,6 @@ Content-Type: application/json
   "password": "1234"
 }
 
-###
-POST http://localhost:8080/api/v1/auth/register
-Content-Type: application/json
-
-{
-  "email": "user2@gmail.com",
-  "password": "4321"
-}
-
-
 //LOGIN USER
 ###
 POST http://localhost:8080/api/v1/auth/login
@@ -45,35 +35,50 @@ Content-Type: application/json
 ###
 POST http://localhost:8080/api/v1/workouts
 Content-Type: application/json
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ0cmFja2VyLWFwcCIsInN1YiI6ImVlNzE2MjBlLTE4MGMtNDRhZS1hMWE3LThkYTExZTEzNmFlNiIsImV4cCI6MTc4NDU3MTkxOCwiaWF0IjoxNzg0NTY4MzE4fQ.c5_LhmUB6iKddEcvqXE7g_moJCXNXXBSDQZUKA7pGH0
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ0cmFja2VyLWFwcCIsInN1YiI6IjFhODllMDYxLWU2OGItNDJkZS1iZGM2LTZiY2Y1ZDI5NmJlMiIsImV4cCI6MTc4NjMyNzc4NiwiaWF0IjoxNzg2MzI0MTg2fQ.W-JvpHjblS4v_UrYukHN576X5MbuvVaS94qHFns7E2s
 
 {
-  "name": "I'm going to delete this workout",
+  "name": "bui nhat",
   "comment":"thisisworkout1 for user 1"
 }
 
 ###
 GET http://localhost:8080/api/v1/workouts
 Content-Type: application/json
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ0cmFja2VyLWFwcCIsInN1YiI6ImVlNzE2MjBlLTE4MGMtNDRhZS1hMWE3LThkYTExZTEzNmFlNiIsImV4cCI6MTc4NDU3MTkxOCwiaWF0IjoxNzg0NTY4MzE4fQ.c5_LhmUB6iKddEcvqXE7g_moJCXNXXBSDQZUKA7pGH0
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ0cmFja2VyLWFwcCIsInN1YiI6IjVjYmU3NDQxLWM5YjctNGJlNy04NjViLWNiMzgwN2M2OGFkYSIsImV4cCI6MTc4NjMyNjk3MiwiaWF0IjoxNzg2MzIzMzcyfQ.ohRa5DoMO60zgWp_NTnCpVBgURdf5xaQoS8l1rkoBeE
 
 ###
-GET http://localhost:8080/api/v1/workouts/1b0f3418-73d4-47d5-9ffa-c2b0c4e42779
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ0cmFja2VyLWFwcCIsInN1YiI6ImVlNzE2MjBlLTE4MGMtNDRhZS1hMWE3LThkYTExZTEzNmFlNiIsImV4cCI6MTc4NDU3MTkxOCwiaWF0IjoxNzg0NTY4MzE4fQ.c5_LhmUB6iKddEcvqXE7g_moJCXNXXBSDQZUKA7pGH0
+GET http://localhost:8080/api/v1/workouts/c3274be0-64c0-4189-8edf-11662f9f42f4
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ0cmFja2VyLWFwcCIsInN1YiI6IjVjYmU3NDQxLWM5YjctNGJlNy04NjViLWNiMzgwN2M2OGFkYSIsImV4cCI6MTc4NjMyNjk3MiwiaWF0IjoxNzg2MzIzMzcyfQ.ohRa5DoMO60zgWp_NTnCpVBgURdf5xaQoS8l1rkoBeE
 Content-Type: application/json
-###
-DELETE http://localhost:8080/api/v1/workouts/1b0f3418-73d4-47d5-9ffa-c2b0c4e42779
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ0cmFja2VyLWFwcCIsInN1YiI6ImVlNzE2MjBlLTE4MGMtNDRhZS1hMWE3LThkYTExZTEzNmFlNiIsImV4cCI6MTc4NDU3MTkxOCwiaWF0IjoxNzg0NTY4MzE4fQ.c5_LhmUB6iKddEcvqXE7g_moJCXNXXBSDQZUKA7pGH0
-
 
 ###
-POST http://localhost:8080/api/v1/refresh
-Authorization: Bearer c5aa9694a891fd60b42ab1c430deaaf741d11043761f1d2088aadf0905dd46ea
+POST http://localhost:8080/api/v1/exercises
+Content-Type: application/json
 
-#  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ0cmFja2VyLWFwcCIsInN1YiI6ImVlNzE2MjBlLTE4MGMtNDRhZS1hMWE3LThkYTExZTEzNmFlNiIsImV4cCI6MTc4NDU3MTkxOCwiaWF0IjoxNzg0NTY4MzE4fQ.c5_LhmUB6iKddEcvqXE7g_moJCXNXXBSDQZUKA7pGH0",
-#   "refresh_token": "c5aa9694a891fd60b42ab1c430deaaf741d11043761f1d2088aadf0905dd46ea"
-# 1b0f3418-73d4-47d5-9ffa-c2b0c4e42779
+{
+  "name": "Exercise3 but not user own"
+}
 
 ###
-POST http://localhost:8080/api/v1/revoke
-Authorization: Bearer c5aa9694a891fd60b42ab1c430deaaf741d11043761f1d2088aadf0905dd46ea
+GET http://localhost:8080/api/v1/exercises
+
+###
+POST http://localhost:8080/api/v1/workouts/3bf4c9ef-2243-469f-9640-d289bfd0b718/sets/cf9d564d-448d-4459-9b54-0f5e70f0bd01
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ0cmFja2VyLWFwcCIsInN1YiI6IjFhODllMDYxLWU2OGItNDJkZS1iZGM2LTZiY2Y1ZDI5NmJlMiIsImV4cCI6MTc4NjMyNzc4NiwiaWF0IjoxNzg2MzI0MTg2fQ.W-JvpHjblS4v_UrYukHN576X5MbuvVaS94qHFns7E2s
+
+
+{
+  "unit": "lb",
+  "repetition": 10,
+  "weight": 100
+}
+
+###
+GET http://localhost:8080/api/v1/workouts/3bf4c9ef-2243-469f-9640-d289bfd0b718/sets
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ0cmFja2VyLWFwcCIsInN1YiI6IjFhODllMDYxLWU2OGItNDJkZS1iZGM2LTZiY2Y1ZDI5NmJlMiIsImV4cCI6MTc4NjMyNzc4NiwiaWF0IjoxNzg2MzI0MTg2fQ.W-JvpHjblS4v_UrYukHN576X5MbuvVaS94qHFns7E2s
+
+
+###
+GET http://localhost:8080//api/v1/report
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ0cmFja2VyLWFwcCIsInN1YiI6IjFhODllMDYxLWU2OGItNDJkZS1iZGM2LTZiY2Y1ZDI5NmJlMiIsImV4cCI6MTc4NjMzMjI4OCwiaWF0IjoxNzg2MzI4Njg4fQ.RuzQV5yToI2CkUaP6ZVUGR2RMgcKkqQDZUc2vHDAVxM

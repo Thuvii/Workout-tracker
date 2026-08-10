@@ -2,7 +2,6 @@ package main
 
 import (
 	"database/sql"
-	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -22,7 +21,6 @@ type apiConfig struct {
 }
 
 func main() {
-	fmt.Println("Hello, World!")
 	godotenv.Load()
 	// get secret string for jwts
 	secret_string := os.Getenv("SECRET_STRING")
@@ -79,9 +77,18 @@ func main() {
 	mux.HandleFunc("POST /api/v1/exercises", cfg.createExerciseHandler)
 	mux.HandleFunc("GET /api/v1/exercises", cfg.getExercisesHandler)
 	mux.HandleFunc("PUT /api/v1/exercises/{exerciseID}", cfg.updateExercisesHandler)
-	mux.HandleFunc("POST /api/v1/exercises/{exerciseID}", cfg.createExerciseHandler)
+	mux.HandleFunc("DELETE /api/v1/exercises/{exerciseID}", cfg.deleteExercisesHandler)
 
 	//exerciseSets
+	mux.HandleFunc("POST /api/v1/workouts/{workoutID}/sets/{exerciseSetID}", cfg.createExerciseSetsHandler)
+	mux.HandleFunc("GET /api/v1/workouts/{workoutID}/sets", cfg.getAllExerciseSetsHandler)
+	mux.HandleFunc("PATCH /api/v1/workouts/{workoutID}/sets/{exerciseSetID}", cfg.updateExerciseSetsHandler)
+	mux.HandleFunc("DELETE /api/v1/workouts/{workoutID}/sets/{exerciseSetID}", cfg.deleteExerciseSetHandler)
+	//schedule workout
+	//report
+	mux.HandleFunc("GET /api/v1/history", cfg.getHistoryHandler)
+	mux.HandleFunc("GET /api/v1/report", cfg.getReportHandler)
+
 	server := &http.Server{
 		Addr:    ":" + port,
 		Handler: mux,

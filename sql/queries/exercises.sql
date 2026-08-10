@@ -9,6 +9,11 @@ VALUES(
 )
 RETURNING *;
 
+-- name: GetExercisesbyID :one
+SELECT *
+FROM exercises
+WHERE id = $1
+ORDER BY name;
 
 -- name: GetExercises :many
 SELECT *

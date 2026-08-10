@@ -33,3 +33,13 @@ type Exercise struct {
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
+
+type ExerciseSet struct {
+	ID           uuid.UUID `json:"id"`
+	ExerciseName string    `json:"exercise_name"`
+	Unit         string    `json:"unit"`
+	Repetition   int       `json:"repetition"`
+	Weight       int       `json:"weight"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
+}

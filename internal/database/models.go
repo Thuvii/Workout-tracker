@@ -25,7 +25,7 @@ type Exerciseset struct {
 	ExerciseID uuid.UUID
 	Unit       string
 	Repetition int32
-	Weight     string
+	Weight     int32
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
 }
