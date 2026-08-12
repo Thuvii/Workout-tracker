@@ -1,0 +1,184 @@
+basePath: /
+definitions:
+  main.User:
+    properties:
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  main.createUserRequest:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    type: object
+  main.createWorkoutRequest:
+    properties:
+      comment:
+        type: string
+      name:
+        type: string
+    type: object
+  main.createWorkoutResponse:
+    properties:
+      comment:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  main.loginUserRequest:
+    properties:
+      email:
+        type: string
+      expires_in_seconds:
+        type: integer
+      password:
+        type: string
+    type: object
+  main.loginUserResponse:
+    properties:
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      refresh_token:
+        type: string
+      token:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  main.responseError:
+    properties:
+      error: {}
+      error_msg:
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: REST API for tracking, planing workout (with workout, exercise, sets,
+    and workout history)
+  title: Workout Tracker API
+  version: "1.0"
+paths:
+  /api/v1/auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Login/Give access to a user
+      parameters:
+      - description: User
+        in: body
+        name: user
+        required: true
+        schema:
+          $ref: '#/definitions/main.loginUserRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.loginUserResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.responseError'
+      security:
+      - BearerAuth: []
+      summary: Login a user
+      tags:
+      - Authentication
+  /api/v1/auth/register:
+    post:
+      consumes:
+      - application/json
+      description: Create/Register new user
+      parameters:
+      - description: User
+        in: body
+        name: user
+        required: true
+        schema:
+          $ref: '#/definitions/main.createUserRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/main.User'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.responseError'
+      security:
+      - BearerAuth: []
+      summary: Register a user
+      tags:
+      - Authentication
+  /api/v1/workouts:
+    post:
+      consumes:
+      - application/json
+      description: Create a workout for the authenticated user
+      parameters:
+      - description: Workout
+        in: body
+        name: workout
+        required: true
+        schema:
+          $ref: '#/definitions/main.createWorkoutRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/main.createWorkoutResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.responseError'
+      security:
+      - BearerAuth: []
+      summary: Create a workout
+      tags:
+      - Workouts
+securityDefinitions:
+  BearerAuth:
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

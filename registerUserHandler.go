@@ -7,14 +7,26 @@ import (
 	"tracker/internal/database"
 )
 
+type createUserRequest struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}
+
+// @Summary Register a user
+// @Description Create/Register new user
+// @Tags Authentication
+// @Accept json
+// @Produce json
+// @Param user body createUserRequest true "User"
+// @Success 201 {object} User
+// @Failure 400 {object} responseError
+// @Failure 500 {object} responseError
+// @Security BearerAuth
+// @Router /api/v1/auth/register [post]
 func (cfg *apiConfig) usersRegisterHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
-	type requestBody struct {
-		Email    string `json:"email"`
-		Password string `json:"password"`
-	}
-	resquestBody := requestBody{}
+	resquestBody := createUserRequest{}
 	decoder := json.NewDecoder(r.Body)
 	err := decoder.Decode(&resquestBody)
 	if err != nil {

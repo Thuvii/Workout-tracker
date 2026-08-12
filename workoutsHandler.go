@@ -9,19 +9,32 @@ import (
 	"github.com/google/uuid"
 )
 
+type createWorkoutRequest struct {
+	Name    string `json:"name"`
+	Comment string `json:"comment"`
+}
+type createWorkoutResponse struct {
+	Workout
+}
+
 // ==============
 // CREATE WORKOUT
 // ==============
+//
+// @Summary Create a workout
+// @Description Create a workout for the authenticated user
+// @Tags Workouts
+// @Accept json
+// @Produce json
+// @Param workout body createWorkoutRequest true "Workout"
+// @Success 201 {object} createWorkoutResponse
+// @Failure 400 {object} responseError
+// @Failure 401 {object} responseError
+// @Failure 500 {object} responseError
+// @Security BearerAuth
+// @Router /api/v1/workouts [post]
 func (cfg *apiConfig) createWorkoutsHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	type requestBody struct {
-		Name    string `json:"name"`
-		Comment string `json:"comment"`
-	}
-
-	type responseBody struct {
-		Workout
-	}
 
 	userID, err := checkValidToken(r, cfg.secret)
 	if err != nil {
@@ -29,7 +42,7 @@ func (cfg *apiConfig) createWorkoutsHandler(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	requestbody := requestBody{}
+	requestbody := createWorkoutRequest{}
 	decoder := json.NewDecoder(r.Body)
 	err = decoder.Decode(&requestbody)
 	if err != nil {
@@ -39,6 +52,7 @@ func (cfg *apiConfig) createWorkoutsHandler(w http.ResponseWriter, r *http.Reque
 
 	if requestbody.Name == "" {
 		respondWithError(w, http.StatusBadRequest, "Workout name is required", nil)
+		return
 	}
 
 	workout, err := cfg.dbQueries.CreateWorkout(r.Context(), database.CreateWorkoutParams{
@@ -54,7 +68,7 @@ func (cfg *apiConfig) createWorkoutsHandler(w http.ResponseWriter, r *http.Reque
 		respondWithError(w, http.StatusInternalServerError, "Counldn't create workout", err)
 		return
 	}
-	respondWithJSON(w, http.StatusCreated, responseBody{
+	respondWithJSON(w, http.StatusCreated, createWorkoutResponse{
 		Workout: Workout{
 			ID:        workout.ID,
 			Name:      workout.Name,
@@ -122,13 +136,13 @@ func (cfg *apiConfig) getWorkoutByIDHandler(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	respondWithJSON(w, http.StatusOK, Workout{
+	respondWithJSON(w, http.StatusOK, createWorkoutResponse{Workout{
 		ID:        workout.ID,
 		Name:      workout.Name,
 		Comment:   workout.Comment.String,
 		CreatedAt: workout.CreatedAt,
 		UpdatedAt: workout.UpdatedAt,
-	})
+	}})
 }
 
 func (cfg *apiConfig) deleteWorkoutbyIDHandler(w http.ResponseWriter, r *http.Request) {

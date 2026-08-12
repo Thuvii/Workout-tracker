@@ -50,12 +50,8 @@ func respondWithError(w http.ResponseWriter, code int, msg string, err error) {
 	if code > 499 {
 		log.Printf("Error with %v code\n", code)
 	}
-	type respError struct {
-		Error    error  `json:"error"`
-		ErrorMsg string `json:"error_msg"`
-	}
 
-	respondWithJSON(w, code, respError{
+	respondWithJSON(w, code, responseError{
 		Error:    err,
 		ErrorMsg: msg,
 	})
@@ -64,7 +60,7 @@ func respondWithError(w http.ResponseWriter, code int, msg string, err error) {
 func respondWithJSON(w http.ResponseWriter, code int, payload interface{}) {
 	data, err := json.Marshal(payload)
 	if err != nil {
-		log.Print(err)
+		log.Println(err)
 		w.WriteHeader(http.StatusInternalServerError)
 		return
 	}

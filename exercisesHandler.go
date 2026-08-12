@@ -9,38 +9,79 @@ import (
 )
 
 // ==============
-// CREATE EXERCISE
+// CREATE ADMIN EXERCISE
 // ==============
-func (cfg *apiConfig) createExerciseHandler(w http.ResponseWriter, r *http.Request) {
+func (cfg *apiConfig) createAdminExerciseHandler(w http.ResponseWriter, r *http.Request) {
+	if cfg.platform != "dev" {
+		respondWithError(w, http.StatusForbidden, "Reset is only allowed in dev environment.", nil)
+		return
+	}
 	type requestBody struct {
 		Name string `json:"name"`
 	}
 	type responseBody struct {
 		Exercise
 	}
-	var userID uuid.UUID
-	checkHeader := r.Header.Get("Authorization")
-	if checkHeader != "" {
-		var err error
-		userID, err = checkValidToken(r, cfg.secret)
-		if err != nil {
-			respondWithError(w, http.StatusUnauthorized, "Unauthorized", err)
-			return
-		}
-	}
 
-	responsebody := requestBody{}
-	err := json.NewDecoder(r.Body).Decode(&responsebody)
+	requestbody := requestBody{}
+	err := json.NewDecoder(r.Body).Decode(&requestbody)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Couldn't decode request", err)
 		return
 	}
-
+	if requestbody.Name == "" {
+		respondWithError(w, http.StatusBadRequest, "Name is required", err)
+		return
+	}
 	exercise, err := cfg.dbQueries.CreateExercise(r.Context(), database.CreateExerciseParams{
-		Name: responsebody.Name,
+		Name: requestbody.Name,
 		UserID: uuid.NullUUID{
-			UUID:  userID,
-			Valid: userID != uuid.Nil,
+			UUID:  uuid.Nil,
+			Valid: false,
+		},
+	})
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Couldn't create exercise", err)
+		return
+	}
+	respondWithJSON(w, http.StatusOK, responseBody{
+		Exercise: Exercise{
+			ID:        exercise.ID,
+			Name:      exercise.Name,
+			CreatedAt: exercise.CreatedAt,
+			UpdatedAt: exercise.UpdatedAt,
+		},
+	})
+}
+
+func (cfg *apiConfig) createExerciseHandler(w http.ResponseWriter, r *http.Request) {
+	user_id, err := checkValidToken(r, cfg.secret)
+	if err != nil {
+		respondWithError(w, http.StatusUnauthorized, "Unauthorized", err)
+		return
+	}
+	type requestBody struct {
+		Name string `json:"name"`
+	}
+	type responseBody struct {
+		Exercise
+	}
+
+	requestbody := requestBody{}
+	err = json.NewDecoder(r.Body).Decode(&requestbody)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Couldn't decode request", err)
+		return
+	}
+	if requestbody.Name == "" {
+		respondWithError(w, http.StatusBadRequest, "Name is required", err)
+		return
+	}
+	exercise, err := cfg.dbQueries.CreateExercise(r.Context(), database.CreateExerciseParams{
+		Name: requestbody.Name,
+		UserID: uuid.NullUUID{
+			UUID:  user_id,
+			Valid: user_id != uuid.Nil,
 		},
 	})
 	if err != nil {
@@ -121,7 +162,10 @@ func (cfg *apiConfig) updateExercisesHandler(w http.ResponseWriter, r *http.Requ
 		respondWithError(w, http.StatusInternalServerError, "Couldn't decode request body", err)
 		return
 	}
-
+	if exercise.Name == "" {
+		respondWithError(w, http.StatusBadRequest, "Name is required", err)
+		return
+	}
 	err = cfg.dbQueries.UpdateExercise(r.Context(), database.UpdateExerciseParams{
 		Name: exercise.Name,
 		UserID: uuid.NullUUID{

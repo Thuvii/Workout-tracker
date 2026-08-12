@@ -8,20 +8,30 @@ import (
 	"tracker/internal/database"
 )
 
+type loginUserRequest struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}
+type loginUserResponse struct {
+	User
+	Token        string `json:"token"`
+	RefreshToken string `json:"refresh_token"`
+}
+
+// @Summary Login a user
+// @Description Login/Give access to a user
+// @Tags Authentication
+// @Accept json
+// @Produce json
+// @Param user body loginUserRequest true "User"
+// @Success 200 {object} loginUserResponse
+// @Failure 401 {object} responseError
+// @Failure 500 {object} responseError
+// @Security BearerAuth
+// @Router /api/v1/auth/login [post]
 func (cfg *apiConfig) usersLoginHandler(w http.ResponseWriter, r *http.Request) {
-	type requestBody struct {
-		Email            string `json:"email"`
-		Password         string `json:"password"`
-		ExpiresInSeconds int    `json:"expires_in_seconds"`
-	}
 
-	type responseBody struct {
-		User
-		Token        string `json:"token"`
-		RefreshToken string `json:"refresh_token"`
-	}
-
-	requestbody := requestBody{}
+	requestbody := loginUserRequest{}
 	decoder := json.NewDecoder(r.Body)
 	err := decoder.Decode(&requestbody)
 	if err != nil {
@@ -57,7 +67,7 @@ func (cfg *apiConfig) usersLoginHandler(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	respondWithJSON(w, http.StatusOK, responseBody{
+	respondWithJSON(w, http.StatusOK, loginUserResponse{
 		User: User{
 			ID:        user.ID,
 			CreatedAt: user.CreatedAt,

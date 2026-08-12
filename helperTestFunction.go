@@ -53,6 +53,7 @@ func (cfg *apiConfig) resetDB(t *testing.T, db *sql.DB) {
 	rec := httptest.NewRecorder()
 	cfg.handleReset(rec, req)
 	if rec.Code != http.StatusOK {
+		t.Fatalf("Expected %d, got %d", http.StatusOK, rec.Code)
 		t.Fatalf("reset failed: status=%d body=%s",
 			rec.Code,
 			rec.Body.String())
@@ -87,6 +88,7 @@ func loginUserTest(t *testing.T, cfg *apiConfig, userBody string) *httptest.Resp
 	return rec
 }
 
+// CREATE USER HELPER
 func createUserTest(t *testing.T, cfg *apiConfig, userBody string) LoginResp {
 	t.Helper()
 	registerUserTest(t, cfg, userBody)
@@ -101,6 +103,7 @@ func createUserTest(t *testing.T, cfg *apiConfig, userBody string) LoginResp {
 
 }
 
+// CREATE WORKOUT HELPER
 func createWorkoutTest(t *testing.T, cfg *apiConfig, workoutBody, token string) Workout {
 	t.Helper()
 	reqCreate := httptest.NewRequest("POST", "/api/v1/workouts", strings.NewReader(workoutBody))
@@ -115,4 +118,44 @@ func createWorkoutTest(t *testing.T, cfg *apiConfig, workoutBody, token string) 
 	}
 	return workout
 
+}
+
+// CREATE EXERCISE HELPER
+func createExerciseTest(t *testing.T, cfg *apiConfig, exerciseBody, token string) Exercise {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/exercies", strings.NewReader(exerciseBody))
+	req.Header.Set("Authorization", "Bearer "+token)
+	rec := httptest.NewRecorder()
+
+	cfg.createExerciseHandler(rec, req)
+	exercise := Exercise{}
+	err := json.NewDecoder(rec.Body).Decode(&exercise)
+	if err != nil {
+		t.Fatal("Fail to decode response body")
+		return Exercise{}
+	}
+	return exercise
+}
+
+// CREATE EXERCISE SETS HELPER
+func createExerciseSetTest(t *testing.T, cfg *apiConfig, body, token, workoutID, exerciseID string) ExerciseSet {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/workouts/{workoutID}/exercises/{exerciseID}/sets", strings.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+token)
+	if workoutID != "" {
+		req.SetPathValue("workoutID", workoutID)
+	}
+	if exerciseID != "" {
+		req.SetPathValue("exerciseID", exerciseID)
+	}
+	rec := httptest.NewRecorder()
+
+	cfg.createExerciseSetsHandler(rec, req)
+	set := ExerciseSet{}
+	err := json.NewDecoder(rec.Body).Decode(&set)
+	if err != nil {
+		t.Fatal("Fail to decode response body")
+		return ExerciseSet{}
+	}
+	return set
 }

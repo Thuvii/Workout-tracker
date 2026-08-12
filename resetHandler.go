@@ -4,8 +4,7 @@ import "net/http"
 
 func (cfg *apiConfig) handleReset(w http.ResponseWriter, r *http.Request) {
 	if cfg.platform != "dev" {
-		w.WriteHeader(http.StatusForbidden)
-		w.Write([]byte("Reset is only allowed in dev environment."))
+		respondWithError(w, http.StatusForbidden, "Reset is only allowed in dev environment.", nil)
 		return
 	}
 
@@ -20,6 +19,6 @@ func (cfg *apiConfig) handleReset(w http.ResponseWriter, r *http.Request) {
 		respondWithError(w, http.StatusInternalServerError, "Couldn't reset exercises table", err)
 		return
 	}
-	w.WriteHeader(http.StatusNoContent)
+	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("Databases has reset to empty"))
 }

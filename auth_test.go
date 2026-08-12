@@ -15,10 +15,7 @@ import (
 // TEST REGISTER USER
 func TestHandlerRegister(t *testing.T) {
 	cfg := setUpApi(t)
-	// email := fmt.Sprintf(
-	// 	"user-%d@test.com",
-	// 	time.Now().UnixNano(),
-	// )
+
 	tests := []struct {
 		name       string
 		body       string

@@ -19,17 +19,25 @@ func (cfg *apiConfig) createExerciseSetsHandler(w http.ResponseWriter, r *http.R
 		respondWithError(w, http.StatusInternalServerError, "Couldn't parse workout ID", err)
 		return
 	}
-
-	exerciseSetID := r.PathValue("exerciseSetID")
-	exerciseSetIDParsed, err := uuid.Parse(exerciseSetID)
+	userID, err := checkValidToken(r, cfg.secret)
 	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, "Couldn't parse set ID", err)
+		respondWithError(w, http.StatusUnauthorized, "Unauthorized", err)
 		return
 	}
 
-	_, err = checkValidToken(r, cfg.secret)
+	_, err = cfg.dbQueries.GetWorkout(r.Context(), database.GetWorkoutParams{
+		ID:     workoutIDParsed,
+		UserID: userID,
+	})
 	if err != nil {
-		respondWithError(w, http.StatusUnauthorized, "Unauthorized", err)
+		respondWithError(w, http.StatusNotFound, "Couldn't find workout", err)
+		return
+	}
+
+	exerciseID := r.PathValue("exerciseID")
+	exerciseIDParsed, err := uuid.Parse(exerciseID)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Couldn't parse exercise ID", err)
 		return
 	}
 
@@ -46,10 +54,12 @@ func (cfg *apiConfig) createExerciseSetsHandler(w http.ResponseWriter, r *http.R
 		respondWithError(w, http.StatusInternalServerError, "Couldn't decode request body", err)
 		return
 	}
-
+	if requestbody.Unit == "" {
+		requestbody.Unit = "lb"
+	}
 	exerciseSet, err := cfg.dbQueries.CreateExerciseSets(r.Context(), database.CreateExerciseSetsParams{
 		WorkoutID:  workoutIDParsed,
-		ExerciseID: exerciseSetIDParsed,
+		ExerciseID: exerciseIDParsed,
 		Unit:       requestbody.Unit,
 		Repetition: int32(requestbody.Repetition),
 		Weight:     int32(requestbody.Weight),
@@ -88,9 +98,18 @@ func (cfg *apiConfig) getAllExerciseSetsHandler(w http.ResponseWriter, r *http.R
 		respondWithError(w, http.StatusInternalServerError, "Couldn't parse workout ID", err)
 		return
 	}
-	_, err = checkValidToken(r, cfg.secret)
+	userID, err := checkValidToken(r, cfg.secret)
 	if err != nil {
 		respondWithError(w, http.StatusUnauthorized, "Unauthorized", err)
+		return
+	}
+
+	_, err = cfg.dbQueries.GetWorkout(r.Context(), database.GetWorkoutParams{
+		ID:     workoutIDParsed,
+		UserID: userID,
+	})
+	if err != nil {
+		respondWithError(w, http.StatusNotFound, "Couldn't find workout", err)
 		return
 	}
 
@@ -124,17 +143,28 @@ func (cfg *apiConfig) updateExerciseSetsHandler(w http.ResponseWriter, r *http.R
 		respondWithError(w, http.StatusInternalServerError, "Couldn't parse workout ID", err)
 		return
 	}
-	exerciseSetID := r.PathValue("exerciseSetID")
-	exerciseSetIDParsed, err := uuid.Parse(exerciseSetID)
-	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, "Couldn't parse set ID", err)
-		return
-	}
-	_, err = checkValidToken(r, cfg.secret)
+	userID, err := checkValidToken(r, cfg.secret)
 	if err != nil {
 		respondWithError(w, http.StatusUnauthorized, "Unauthorized", err)
 		return
 	}
+
+	_, err = cfg.dbQueries.GetWorkout(r.Context(), database.GetWorkoutParams{
+		ID:     workoutIDParsed,
+		UserID: userID,
+	})
+	if err != nil {
+		respondWithError(w, http.StatusNotFound, "Couldn't find workout", err)
+		return
+	}
+
+	exerciseID := r.PathValue("exerciseID")
+	exerciseIDParsed, err := uuid.Parse(exerciseID)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Couldn't parse set ID", err)
+		return
+	}
+
 	type requestBody struct {
 		Unit       string `json:"unit"`
 		Repetition int    `json:"repetition"`
@@ -153,7 +183,7 @@ func (cfg *apiConfig) updateExerciseSetsHandler(w http.ResponseWriter, r *http.R
 		Repetition: int32(requestbody.Repetition),
 		Weight:     int32(requestbody.Weight),
 		WorkoutID:  workoutIDParsed,
-		ExerciseID: exerciseSetIDParsed,
+		ExerciseID: exerciseIDParsed,
 	})
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Couldn't update set", err)
@@ -174,21 +204,32 @@ func (cfg *apiConfig) deleteExerciseSetHandler(w http.ResponseWriter, r *http.Re
 		respondWithError(w, http.StatusInternalServerError, "Couldn't parse workout ID", err)
 		return
 	}
-	exerciseSetID := r.PathValue("exerciseSetID")
-	exerciseSetIDParsed, err := uuid.Parse(exerciseSetID)
-	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, "Couldn't parse set ID", err)
-		return
-	}
-	_, err = checkValidToken(r, cfg.secret)
+
+	userID, err := checkValidToken(r, cfg.secret)
 	if err != nil {
 		respondWithError(w, http.StatusUnauthorized, "Unauthorized", err)
 		return
 	}
 
+	_, err = cfg.dbQueries.GetWorkout(r.Context(), database.GetWorkoutParams{
+		ID:     workoutIDParsed,
+		UserID: userID,
+	})
+	if err != nil {
+		respondWithError(w, http.StatusNotFound, "Couldn't find workout", err)
+		return
+	}
+
+	exerciseID := r.PathValue("exerciseID")
+	exerciseIDParsed, err := uuid.Parse(exerciseID)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Couldn't parse set ID", err)
+		return
+	}
+
 	err = cfg.dbQueries.DeleteExerciseSets(r.Context(), database.DeleteExerciseSetsParams{
 		WorkoutID:  workoutIDParsed,
-		ExerciseID: exerciseSetIDParsed,
+		ExerciseID: exerciseIDParsed,
 	})
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Couldn't delete set", err)

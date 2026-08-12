@@ -1,5 +1,14 @@
 package main
 
+// @title Workout Tracker API
+// @version 1.0
+// @description REST API for tracking, planing workout (with workout, exercise, sets, and workout history)
+// @host localhost:8080
+// @BasePath /
+//
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
 import (
 	"database/sql"
 	"log"
@@ -10,6 +19,9 @@ import (
 
 	"github.com/joho/godotenv"
 	_ "github.com/lib/pq"
+	httpSwagger "github.com/swaggo/http-swagger"
+
+	_ "tracker/docs"
 )
 
 type apiConfig struct {
@@ -52,10 +64,14 @@ func main() {
 	port := os.Getenv("PORT")
 	mux := http.NewServeMux()
 
+	//swagger
+	mux.Handle("/swagger/", httpSwagger.WrapHandler)
+
 	// READINESS
 	mux.Handle("/app/", cfg.middlewareMetricsInc(http.StripPrefix("/app", http.FileServer(http.Dir("./app")))))
-	mux.HandleFunc("GET /admin/metrics", cfg.hitsHandler)
-	mux.HandleFunc("POST /admin/reset", cfg.handleReset)
+	mux.HandleFunc("GET /api/v1/admin/metrics", cfg.hitsHandler)
+	mux.HandleFunc("POST /api/v1/admin/reset", cfg.handleReset)
+	mux.HandleFunc("POST /api/v1/admin/exercises", cfg.createAdminExerciseHandler)
 
 	// authentication
 	mux.HandleFunc("POST /api/v1/auth/register", cfg.usersRegisterHandler)
@@ -71,6 +87,7 @@ func main() {
 	mux.HandleFunc("POST /api/v1/workouts", cfg.createWorkoutsHandler)
 	mux.HandleFunc("GET /api/v1/workouts", cfg.getAllWorkoutsHandler)
 	mux.HandleFunc("GET /api/v1/workouts/{workoutID}", cfg.getWorkoutByIDHandler)
+	mux.HandleFunc("PUT /api/v1/workouts/{workoutID}", cfg.updateWorkoutbyIDHandler)
 	mux.HandleFunc("DELETE /api/v1/workouts/{workoutID}", cfg.deleteWorkoutbyIDHandler)
 
 	//exercises
@@ -80,10 +97,10 @@ func main() {
 	mux.HandleFunc("DELETE /api/v1/exercises/{exerciseID}", cfg.deleteExercisesHandler)
 
 	//exerciseSets
-	mux.HandleFunc("POST /api/v1/workouts/{workoutID}/sets/{exerciseSetID}", cfg.createExerciseSetsHandler)
+	mux.HandleFunc("POST /api/v1/workouts/{workoutID}/exercises/{exerciseID}/sets", cfg.createExerciseSetsHandler)
 	mux.HandleFunc("GET /api/v1/workouts/{workoutID}/sets", cfg.getAllExerciseSetsHandler)
-	mux.HandleFunc("PATCH /api/v1/workouts/{workoutID}/sets/{exerciseSetID}", cfg.updateExerciseSetsHandler)
-	mux.HandleFunc("DELETE /api/v1/workouts/{workoutID}/sets/{exerciseSetID}", cfg.deleteExerciseSetHandler)
+	mux.HandleFunc("PATCH /api/v1/workouts/{workoutID}/exercises/{exerciseID}/sets", cfg.updateExerciseSetsHandler)
+	mux.HandleFunc("DELETE /api/v1/workouts/{workoutID}/exercises/{exerciseID}/sets", cfg.deleteExerciseSetHandler)
 	//schedule workout
 	//report
 	mux.HandleFunc("GET /api/v1/history", cfg.getHistoryHandler)

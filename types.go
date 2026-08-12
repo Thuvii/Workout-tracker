@@ -43,3 +43,8 @@ type ExerciseSet struct {
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
 }
+
+type responseError struct {
+	Error    error  `json:"error"`
+	ErrorMsg string `json:"error_msg"`
+}
