@@ -84,7 +84,21 @@ Relationships:
    go mod download
    ```
 
-3. Install the Goose CLI:
+3. Database Setup & Migrations
+   
+This project uses PostgreSQL for data storage and `goose` for managing database migrations.
+
+### 3.1. Create the Database
+
+```bash
+createdb "databaseName"
+
+Or via psql:
+
+CREATE DATABASE "databaseName";
+```
+
+4. Install the Goose CLI:
 
    ```bash
    go install github.com/pressly/goose/v3/cmd/goose@latest
@@ -92,7 +106,7 @@ Relationships:
 
    Ensure Go's bin directory is on your `PATH` before continuing.
 
-4. Create a PostgreSQL database, then create a `.env` file in the project root:
+5. Create a PostgreSQL database, then create a `.env` file in the project root:
 
    ```env
    PORT=8080
@@ -101,14 +115,14 @@ Relationships:
    SECRET_STRING=<long-random-secret>
    ```
 
-5. Apply database migrations. Goose does not load `.env` automatically, so export `DB_URL` in your shell first:
+6. Apply database migrations. Goose does not load `.env` automatically, so export `DB_URL` in your shell first:
 
    ```bash
    export DB_URL='postgres://<username>:<password>@localhost:5432/<database>?sslmode=disable'
    goose -dir sql/schema postgres "$DB_URL" up
    ```
 
-6. Start the API:
+7. Start the API:
 
    ```bash
    go run .
