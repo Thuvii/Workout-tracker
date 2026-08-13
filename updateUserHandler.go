@@ -7,22 +7,34 @@ import (
 	"tracker/internal/database"
 )
 
+type updateUserEmailRequest struct {
+	Password string `json:"password"`
+	NewEmail string `json:"email"`
+}
+
+// @Summary Update user email
+// @Description Update an email for the authenticated user
+// @Tags Users
+// @Accept json
+// @Produce plain
+// @Param user body updateUserEmailRequest true "Users"
+// @Success 204 "Email updated"
+// @Failure 401 {object} responseError
+// @Failure 500 {object} responseError
+// @Security BearerAuth
+// @Router /api/v1/users/email [patch]
 func (cfg *apiConfig) updateUserEmailHandler(w http.ResponseWriter, r *http.Request) {
 	userID, err := checkValidToken(r, cfg.secret)
 	if err != nil {
 		respondWithError(w, http.StatusUnauthorized, "Unauthorized", err)
 		return
 	}
-	type requestBody struct {
-		Password string `json:"password"`
-		NewEmail string `json:"email"`
-	}
 
-	responsebody := requestBody{}
+	requestbody := updateUserEmailRequest{}
 
 	decoder := json.NewDecoder(r.Body)
 
-	err = decoder.Decode(&responsebody)
+	err = decoder.Decode(&requestbody)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Couldn't decode request", err)
 		return
@@ -34,14 +46,14 @@ func (cfg *apiConfig) updateUserEmailHandler(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	check, err := auth.CheckPasswordHash(responsebody.Password, user.HashedPassword)
+	check, err := auth.CheckPasswordHash(requestbody.Password, user.HashedPassword)
 	if err != nil || !check {
 		respondWithError(w, http.StatusUnauthorized, "Wrong password", err)
 		return
 	}
 
 	err = cfg.dbQueries.UpdateUserEmail(r.Context(), database.UpdateUserEmailParams{
-		Email: responsebody.NewEmail,
+		Email: requestbody.NewEmail,
 		ID:    userID,
 	})
 	if err != nil {
@@ -51,20 +63,32 @@ func (cfg *apiConfig) updateUserEmailHandler(w http.ResponseWriter, r *http.Requ
 	w.WriteHeader(http.StatusNoContent)
 }
 
+type updateUserPasswordRequest struct {
+	Password    string `json:"password"`
+	NewPassword string `json:"new_password"`
+}
+
+// @Summary Update user password
+// @Description Update a password for the authenticated user
+// @Tags Users
+// @Accept json
+// @Produce plain
+// @Param user body updateUserPasswordRequest true "Users"
+// @Success 204 "Password updated"
+// @Failure 401 {object} responseError
+// @Failure 500 {object} responseError
+// @Security BearerAuth
+// @Router /api/v1/users/password [patch]
 func (cfg *apiConfig) updateUserPasswordHandler(w http.ResponseWriter, r *http.Request) {
 	userID, err := checkValidToken(r, cfg.secret)
 	if err != nil {
 		respondWithError(w, http.StatusUnauthorized, "Unauthorized", err)
 		return
 	}
-	type requestBody struct {
-		Password    string `json:"password"`
-		NewPassword string `json:"new_password"`
-	}
 
-	responsebody := requestBody{}
+	requestbody := updateUserPasswordRequest{}
 	decoder := json.NewDecoder(r.Body)
-	err = decoder.Decode(&responsebody)
+	err = decoder.Decode(&requestbody)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Couldn't decode request", err)
 		return
@@ -74,14 +98,14 @@ func (cfg *apiConfig) updateUserPasswordHandler(w http.ResponseWriter, r *http.R
 		respondWithError(w, http.StatusInternalServerError, "Couldn't get userID", err)
 		return
 	}
-	check, err := auth.CheckPasswordHash(responsebody.Password, user.HashedPassword)
+	check, err := auth.CheckPasswordHash(requestbody.Password, user.HashedPassword)
 
 	if err != nil || !check {
 		respondWithError(w, http.StatusUnauthorized, "Wrong passwrod", err)
 		return
 	}
 
-	hashedPassword, err := auth.HashPassword(responsebody.NewPassword)
+	hashedPassword, err := auth.HashPassword(requestbody.NewPassword)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Hashed Password error", err)
 		return
@@ -96,5 +120,5 @@ func (cfg *apiConfig) updateUserPasswordHandler(w http.ResponseWriter, r *http.R
 		respondWithError(w, http.StatusInternalServerError, "Could not update password", err)
 		return
 	}
-	w.WriteHeader(http.StatusOK)
+	w.WriteHeader(http.StatusNoContent)
 }

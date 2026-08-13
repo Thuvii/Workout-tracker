@@ -11,7 +11,26 @@ import (
 // ==============
 // CREATE EXERCISE SETS
 // ==============
+type exerciseSetRequest struct {
+	Unit       string `json:"unit"`
+	Repetition int    `json:"repetition"`
+	Weight     int    `json:"weight"`
+}
 
+// @Summary Create exercise set
+// @Description Create exercise set for the authenticated user
+// @Tags ExerciseSets
+// @Accept json
+// @Produce json
+// @Param workoutID path string true "Workout ID"
+// @Param exerciseSet body exerciseSetRequest true "Exercise Set"
+// @Param exerciseID path string true "Exercise ID"
+// @Success 200 {object} ExerciseSet
+// @Failure 404 {object} responseError
+// @Failure 401 {object} responseError
+// @Failure 500 {object} responseError
+// @Security BearerAuth
+// @Router /api/v1/workouts/{workoutID}/exercises/{exerciseID}/sets [post]
 func (cfg *apiConfig) createExerciseSetsHandler(w http.ResponseWriter, r *http.Request) {
 	workoutID := r.PathValue("workoutID")
 	workoutIDParsed, err := uuid.Parse(workoutID)
@@ -41,13 +60,7 @@ func (cfg *apiConfig) createExerciseSetsHandler(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	type requestBody struct {
-		Unit       string `json:"unit"`
-		Repetition int    `json:"repetition"`
-		Weight     int    `json:"weight"`
-	}
-
-	requestbody := requestBody{}
+	requestbody := exerciseSetRequest{}
 
 	err = json.NewDecoder(r.Body).Decode(&requestbody)
 	if err != nil {
@@ -90,7 +103,18 @@ func (cfg *apiConfig) createExerciseSetsHandler(w http.ResponseWriter, r *http.R
 // ==============
 // GET ALL EXERCISE SETS
 // ==============
-
+//
+// @Summary get all exercise sets
+// @Description get all exercise sets for the authenticated user
+// @Tags ExerciseSets
+// @Produce json
+// @Param workoutID path string true "Workout ID"
+// @Success 200 {object} ExerciseSet
+// @Failure 404 {object} responseError
+// @Failure 401 {object} responseError
+// @Failure 500 {object} responseError
+// @Security BearerAuth
+// @Router /api/v1/workouts/{workoutID}/sets [get]
 func (cfg *apiConfig) getAllExerciseSetsHandler(w http.ResponseWriter, r *http.Request) {
 	workoutID := r.PathValue("workoutID")
 	workoutIDParsed, err := uuid.Parse(workoutID)
@@ -136,6 +160,20 @@ func (cfg *apiConfig) getAllExerciseSetsHandler(w http.ResponseWriter, r *http.R
 // ==============
 // UPDATE EXERCISE SETS
 // ==============
+//
+// @Summary Update exercise set
+// @Description Update exercise set for the authenticated user
+// @Tags ExerciseSets
+// @Accept json
+// @Param workoutID path string true "Workout ID"
+// @Param exerciseSet body exerciseSetRequest true "Exercise Set"
+// @Param exerciseID path string true "Exercise ID"
+// @Success 204 "Exercise set updated"
+// @Failure 404 {object} responseError
+// @Failure 401 {object} responseError
+// @Failure 500 {object} responseError
+// @Security BearerAuth
+// @Router /api/v1/workouts/{workoutID}/exercises/{exerciseID}/sets [patch]
 func (cfg *apiConfig) updateExerciseSetsHandler(w http.ResponseWriter, r *http.Request) {
 	workoutID := r.PathValue("workoutID")
 	workoutIDParsed, err := uuid.Parse(workoutID)
@@ -165,13 +203,7 @@ func (cfg *apiConfig) updateExerciseSetsHandler(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	type requestBody struct {
-		Unit       string `json:"unit"`
-		Repetition int    `json:"repetition"`
-		Weight     int    `json:"weight"`
-	}
-
-	requestbody := requestBody{}
+	requestbody := exerciseSetRequest{}
 
 	err = json.NewDecoder(r.Body).Decode(&requestbody)
 	if err != nil {
@@ -196,7 +228,18 @@ func (cfg *apiConfig) updateExerciseSetsHandler(w http.ResponseWriter, r *http.R
 // ==============
 // DELETE EXERCISE SETS
 // ==============
-
+//
+// @Summary Delete exercise sets
+// @Description Delete exercise sets
+// @Tags ExerciseSets
+// @Param workoutID path string true "Workout ID"
+// @Param workout body createWorkoutRequest true "Workout"
+// @Success 204 "Exercise set deleted"
+// @Failure 400 {object} responseError
+// @Failure 401 {object} responseError
+// @Failure 500 {object} responseError
+// @Security BearerAuth
+// @Router /api/v1/workouts/{workoutID}/exercises/{exerciseID}/sets [delete]
 func (cfg *apiConfig) deleteExerciseSetHandler(w http.ResponseWriter, r *http.Request) {
 	workoutID := r.PathValue("workoutID")
 	workoutIDParsed, err := uuid.Parse(workoutID)

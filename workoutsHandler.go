@@ -82,7 +82,16 @@ func (cfg *apiConfig) createWorkoutsHandler(w http.ResponseWriter, r *http.Reque
 // ==============
 // GET ALL USER WORKOUTS
 // ==============
-
+//
+// @Summary Get all workouts
+// @Description Get all workout for the authenticated user
+// @Tags Workouts
+// @Produce json
+// @Success 200 {array} Workout
+// @Failure 400 {object} responseError
+// @Failure 401 {object} responseError
+// @Security BearerAuth
+// @Router /api/v1/workouts [get]
 func (cfg *apiConfig) getAllWorkoutsHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
@@ -113,7 +122,17 @@ func (cfg *apiConfig) getAllWorkoutsHandler(w http.ResponseWriter, r *http.Reque
 // ==============
 // GET WORKOUT BY ID
 // ==============
-
+//
+// @Summary Get a workout by ID
+// @Description Get a workout by for the authenticated user
+// @Tags Workouts
+// @Produce json
+// @Param workoutID path string true "Workout ID"
+// @Success 200 {object} createWorkoutResponse
+// @Failure 401 {object} responseError
+// @Failure 500 {object} responseError
+// @Security BearerAuth
+// @Router /api/v1/workouts/{workoutID} [get]
 func (cfg *apiConfig) getWorkoutByIDHandler(w http.ResponseWriter, r *http.Request) {
 	workoutID := r.PathValue("workoutID")
 	w.Header().Set("Content-Type", "application/json")
@@ -145,6 +164,20 @@ func (cfg *apiConfig) getWorkoutByIDHandler(w http.ResponseWriter, r *http.Reque
 	}})
 }
 
+// ==============
+// DELETE WORKOUT BY ID
+// ==============
+//
+// @Summary Delete a workout
+// @Description Delete a workout for the authenticated user
+// @Tags Workouts
+// @Param workoutID path string true "Workout ID"
+// @Success 204 "Workout deleted"
+// @Failure 404 {object} responseError
+// @Failure 401 {object} responseError
+// @Failure 500 {object} responseError
+// @Security BearerAuth
+// @Router /api/v1/workouts/{workoutID} [delete]
 func (cfg *apiConfig) deleteWorkoutbyIDHandler(w http.ResponseWriter, r *http.Request) {
 	workoutID := r.PathValue("workoutID")
 	workoutIDParsed, err := uuid.Parse(workoutID)
@@ -184,18 +217,31 @@ func (cfg *apiConfig) deleteWorkoutbyIDHandler(w http.ResponseWriter, r *http.Re
 
 }
 
+type updateWorkoutRequest struct {
+	NewName    string `json:"new_name"`
+	NewComment string `json:"new_comment"`
+}
+
 // ==============
 // UPDATE WORKOUT BY ID
 // ==============
-
+//
+// @Summary Update a workout by ID
+// @Description Update a workout by ID for the authenticated user
+// @Tags Workouts
+// @Accept json
+// @Produce json
+// @Param workout body updateWorkoutRequest true "Workout"
+// @Param workoutID path string true "Workout ID"
+// @Success 204 "Workout Updated"
+// @Failure 401 {object} responseError
+// @Failure 500 {object} responseError
+// @Failure 404 {object} responseError
+// @Security BearerAuth
+// @Router /api/v1/workouts/{workoutID} [put]
 func (cfg *apiConfig) updateWorkoutbyIDHandler(w http.ResponseWriter, r *http.Request) {
 
-	type requestBody struct {
-		NewName    string `json:"new_name"`
-		NewComment string `json:"new_comment"`
-	}
-
-	requestbody := requestBody{}
+	requestbody := updateWorkoutRequest{}
 
 	workoutID := r.PathValue("workoutID")
 

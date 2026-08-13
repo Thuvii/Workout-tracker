@@ -1,5 +1,33 @@
 basePath: /
 definitions:
+  main.Exercise:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  main.ExerciseSet:
+    properties:
+      created_at:
+        type: string
+      exercise_name:
+        type: string
+      id:
+        type: string
+      repetition:
+        type: integer
+      unit:
+        type: string
+      updated_at:
+        type: string
+      weight:
+        type: integer
+    type: object
   main.User:
     properties:
       created_at:
@@ -9,6 +37,24 @@ definitions:
       id:
         type: string
       updated_at:
+        type: string
+    type: object
+  main.Workout:
+    properties:
+      comment:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  main.createExerciseRequest:
+    properties:
+      name:
         type: string
     type: object
   main.createUserRequest:
@@ -38,12 +84,19 @@ definitions:
       updated_at:
         type: string
     type: object
+  main.exerciseSetRequest:
+    properties:
+      repetition:
+        type: integer
+      unit:
+        type: string
+      weight:
+        type: integer
+    type: object
   main.loginUserRequest:
     properties:
       email:
         type: string
-      expires_in_seconds:
-        type: integer
       password:
         type: string
     type: object
@@ -62,11 +115,84 @@ definitions:
       updated_at:
         type: string
     type: object
+  main.refreshTokenResponse:
+    properties:
+      refresh_token:
+        type: string
+      token:
+        type: string
+    type: object
   main.responseError:
     properties:
       error: {}
       error_msg:
         type: string
+    type: object
+  main.updateUserEmailRequest:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    type: object
+  main.updateUserPasswordRequest:
+    properties:
+      new_password:
+        type: string
+      password:
+        type: string
+    type: object
+  main.updateWorkoutRequest:
+    properties:
+      new_comment:
+        type: string
+      new_name:
+        type: string
+    type: object
+  main.workoutDetail:
+    properties:
+      comment:
+        type: string
+      createdAt:
+        type: string
+      exerciseID:
+        type: string
+      exname:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      repetition:
+        format: int32
+        type: integer
+      unit:
+        type: string
+      updatedAt:
+        type: string
+      weight:
+        format: int32
+        type: integer
+      workoutID:
+        type: string
+    type: object
+  main.workoutStats:
+    properties:
+      comment:
+        type: string
+      exname:
+        type: string
+      name:
+        type: string
+      totalReps:
+        format: int64
+        type: integer
+      totalSets:
+        format: int64
+        type: integer
+      totalVolumne:
+        format: int64
+        type: integer
     type: object
 host: localhost:8080
 info:
@@ -76,6 +202,63 @@ info:
   title: Workout Tracker API
   version: "1.0"
 paths:
+  /api/v1/admin/exercises:
+    post:
+      consumes:
+      - application/json
+      description: Create exercise by admin/test
+      parameters:
+      - description: Exercise
+        in: body
+        name: exercise
+        required: true
+        schema:
+          $ref: '#/definitions/main.createExerciseRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.Exercise'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.responseError'
+      summary: Admin/Test create exercise
+      tags:
+      - Admin
+  /api/v1/admin/reset:
+    post:
+      description: reset database/ drop user and exercise
+      produces:
+      - text/plain
+      responses:
+        "200":
+          description: Databases has reset to empty
+          schema:
+            type: string
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.responseError'
+      security:
+      - BearerAuth: []
+      summary: reset database
+      tags:
+      - Admin
   /api/v1/auth/login:
     post:
       consumes:
@@ -108,6 +291,33 @@ paths:
       summary: Login a user
       tags:
       - Authentication
+  /api/v1/auth/refresh:
+    post:
+      description: check refresh token and return new access token
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.refreshTokenResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.responseError'
+      security:
+      - BearerAuth: []
+      summary: refresh token rotation
+      tags:
+      - Tokens
   /api/v1/auth/register:
     post:
       consumes:
@@ -140,7 +350,262 @@ paths:
       summary: Register a user
       tags:
       - Authentication
+  /api/v1/auth/revoke:
+    post:
+      description: revoke refresh token
+      responses:
+        "204":
+          description: Refresh token revoked
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.responseError'
+      security:
+      - BearerAuth: []
+      summary: revoke refresh token
+      tags:
+      - Tokens
+  /api/v1/exercises:
+    get:
+      consumes:
+      - application/json
+      description: Get all exercises from user/seeded
+      parameters:
+      - description: Exercise
+        in: body
+        name: exercise
+        required: true
+        schema:
+          $ref: '#/definitions/main.createExerciseRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.Exercise'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.responseError'
+      security:
+      - BearerAuth: []
+      summary: Get all exercises
+      tags:
+      - Exercises
+    post:
+      consumes:
+      - application/json
+      description: Create a exercise for the authenticated user
+      parameters:
+      - description: Exercise
+        in: body
+        name: exercise
+        required: true
+        schema:
+          $ref: '#/definitions/main.createExerciseRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.Exercise'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.responseError'
+      security:
+      - BearerAuth: []
+      summary: Create a exercise
+      tags:
+      - Exercises
+  /api/v1/exercises{exerciseID}:
+    put:
+      consumes:
+      - application/json
+      description: Update an exercise by ID for the authenticated user
+      parameters:
+      - description: Exercise
+        in: body
+        name: exercise
+        required: true
+        schema:
+          $ref: '#/definitions/main.createExerciseRequest'
+      - description: Exercise ID
+        in: path
+        name: exerciseID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: Exercise Updated
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.responseError'
+      security:
+      - BearerAuth: []
+      summary: Update an exercise by ID
+      tags:
+      - Exercises
+  /api/v1/history:
+    get:
+      description: get all workouts history detail for the authenticated user
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.workoutDetail'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.responseError'
+      security:
+      - BearerAuth: []
+      summary: get all workouts history detail
+      tags:
+      - Reports
+  /api/v1/report:
+    get:
+      description: get all workouts report stats for the authenticated user
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.workoutStats'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.responseError'
+      security:
+      - BearerAuth: []
+      summary: get all workouts report stats
+      tags:
+      - Reports
+  /api/v1/users/email:
+    patch:
+      consumes:
+      - application/json
+      description: Update an email for the authenticated user
+      parameters:
+      - description: Users
+        in: body
+        name: user
+        required: true
+        schema:
+          $ref: '#/definitions/main.updateUserEmailRequest'
+      produces:
+      - text/plain
+      responses:
+        "204":
+          description: Email updated
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.responseError'
+      security:
+      - BearerAuth: []
+      summary: Update user email
+      tags:
+      - Users
+  /api/v1/users/password:
+    patch:
+      consumes:
+      - application/json
+      description: Update a password for the authenticated user
+      parameters:
+      - description: Users
+        in: body
+        name: user
+        required: true
+        schema:
+          $ref: '#/definitions/main.updateUserPasswordRequest'
+      produces:
+      - text/plain
+      responses:
+        "204":
+          description: Password updated
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.responseError'
+      security:
+      - BearerAuth: []
+      summary: Update user password
+      tags:
+      - Users
   /api/v1/workouts:
+    get:
+      description: Get all workout for the authenticated user
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/main.Workout'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.responseError'
+      security:
+      - BearerAuth: []
+      summary: Get all workouts
+      tags:
+      - Workouts
     post:
       consumes:
       - application/json
@@ -176,6 +641,280 @@ paths:
       summary: Create a workout
       tags:
       - Workouts
+  /api/v1/workouts/{exerciseID}:
+    delete:
+      description: Delete an exercise for the authenticated user
+      parameters:
+      - description: exercise ID
+        in: path
+        name: exerciseID
+        required: true
+        type: string
+      responses:
+        "204":
+          description: Exercise deleted
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.responseError'
+      security:
+      - BearerAuth: []
+      summary: Delete an exercise
+      tags:
+      - Exercises
+  /api/v1/workouts/{workoutID}:
+    delete:
+      description: Delete a workout for the authenticated user
+      parameters:
+      - description: Workout ID
+        in: path
+        name: workoutID
+        required: true
+        type: string
+      responses:
+        "204":
+          description: Workout deleted
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.responseError'
+      security:
+      - BearerAuth: []
+      summary: Delete a workout
+      tags:
+      - Workouts
+    get:
+      description: Get a workout by for the authenticated user
+      parameters:
+      - description: Workout ID
+        in: path
+        name: workoutID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.createWorkoutResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.responseError'
+      security:
+      - BearerAuth: []
+      summary: Get a workout by ID
+      tags:
+      - Workouts
+    put:
+      consumes:
+      - application/json
+      description: Update a workout by ID for the authenticated user
+      parameters:
+      - description: Workout
+        in: body
+        name: workout
+        required: true
+        schema:
+          $ref: '#/definitions/main.updateWorkoutRequest'
+      - description: Workout ID
+        in: path
+        name: workoutID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: Workout Updated
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.responseError'
+      security:
+      - BearerAuth: []
+      summary: Update a workout by ID
+      tags:
+      - Workouts
+  /api/v1/workouts/{workoutID}/exercises/{exerciseID}/sets:
+    delete:
+      description: Delete exercise sets
+      parameters:
+      - description: Workout ID
+        in: path
+        name: workoutID
+        required: true
+        type: string
+      - description: Workout
+        in: body
+        name: workout
+        required: true
+        schema:
+          $ref: '#/definitions/main.createWorkoutRequest'
+      responses:
+        "204":
+          description: Exercise set deleted
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.responseError'
+      security:
+      - BearerAuth: []
+      summary: Delete exercise sets
+      tags:
+      - ExerciseSets
+    patch:
+      consumes:
+      - application/json
+      description: Update exercise set for the authenticated user
+      parameters:
+      - description: Workout ID
+        in: path
+        name: workoutID
+        required: true
+        type: string
+      - description: Exercise Set
+        in: body
+        name: exerciseSet
+        required: true
+        schema:
+          $ref: '#/definitions/main.exerciseSetRequest'
+      - description: Exercise ID
+        in: path
+        name: exerciseID
+        required: true
+        type: string
+      responses:
+        "204":
+          description: Exercise set updated
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.responseError'
+      security:
+      - BearerAuth: []
+      summary: Update exercise set
+      tags:
+      - ExerciseSets
+    post:
+      consumes:
+      - application/json
+      description: Create exercise set for the authenticated user
+      parameters:
+      - description: Workout ID
+        in: path
+        name: workoutID
+        required: true
+        type: string
+      - description: Exercise Set
+        in: body
+        name: exerciseSet
+        required: true
+        schema:
+          $ref: '#/definitions/main.exerciseSetRequest'
+      - description: Exercise ID
+        in: path
+        name: exerciseID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.ExerciseSet'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.responseError'
+      security:
+      - BearerAuth: []
+      summary: Create exercise set
+      tags:
+      - ExerciseSets
+  /api/v1/workouts/{workoutID}/sets:
+    get:
+      description: get all exercise sets for the authenticated user
+      parameters:
+      - description: Workout ID
+        in: path
+        name: workoutID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.ExerciseSet'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.responseError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.responseError'
+      security:
+      - BearerAuth: []
+      summary: get all exercise sets
+      tags:
+      - ExerciseSets
 securityDefinitions:
   BearerAuth:
     in: header

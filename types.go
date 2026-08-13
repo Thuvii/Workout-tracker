@@ -48,3 +48,25 @@ type responseError struct {
 	Error    error  `json:"error"`
 	ErrorMsg string `json:"error_msg"`
 }
+
+type workoutStats struct {
+	Name         string
+	Comment      string
+	Exname       string
+	TotalSets    int64
+	TotalReps    int64
+	TotalVolumne int64
+}
+type workoutDetail struct {
+	Name       string
+	Comment    string
+	Exname     string
+	ID         uuid.UUID
+	WorkoutID  uuid.UUID
+	ExerciseID uuid.UUID
+	Unit       string
+	Repetition int32
+	Weight     int32
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}

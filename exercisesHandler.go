@@ -8,22 +8,32 @@ import (
 	"github.com/google/uuid"
 )
 
+type createExerciseRequest struct {
+	Name string `json:"name"`
+}
+
 // ==============
 // CREATE ADMIN EXERCISE
 // ==============
+//
+// @Summary Admin/Test create exercise
+// @Description Create exercise by admin/test
+// @Tags Admin
+// @Accept json
+// @Produce json
+// @Param exercise body createExerciseRequest true "Exercise"
+// @Success 200 {object} Exercise
+// @Failure 403 {object} responseError
+// @Failure 400 {object} responseError
+// @Failure 500 {object} responseError
+// @Router /api/v1/admin/exercises [post]
 func (cfg *apiConfig) createAdminExerciseHandler(w http.ResponseWriter, r *http.Request) {
 	if cfg.platform != "dev" {
-		respondWithError(w, http.StatusForbidden, "Reset is only allowed in dev environment.", nil)
+		respondWithError(w, http.StatusForbidden, "This is only allowed in dev environment.", nil)
 		return
 	}
-	type requestBody struct {
-		Name string `json:"name"`
-	}
-	type responseBody struct {
-		Exercise
-	}
 
-	requestbody := requestBody{}
+	requestbody := createExerciseRequest{}
 	err := json.NewDecoder(r.Body).Decode(&requestbody)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Couldn't decode request", err)
@@ -44,30 +54,39 @@ func (cfg *apiConfig) createAdminExerciseHandler(w http.ResponseWriter, r *http.
 		respondWithError(w, http.StatusInternalServerError, "Couldn't create exercise", err)
 		return
 	}
-	respondWithJSON(w, http.StatusOK, responseBody{
-		Exercise: Exercise{
-			ID:        exercise.ID,
-			Name:      exercise.Name,
-			CreatedAt: exercise.CreatedAt,
-			UpdatedAt: exercise.UpdatedAt,
-		},
-	})
+	respondWithJSON(w, http.StatusOK, Exercise{
+		ID:        exercise.ID,
+		Name:      exercise.Name,
+		CreatedAt: exercise.CreatedAt,
+		UpdatedAt: exercise.UpdatedAt,
+	},
+	)
 }
 
+// ==============
+// CREATE EXERCISE
+// ==============
+//
+// @Summary Create a exercise
+// @Description Create a exercise for the authenticated user
+// @Tags Exercises
+// @Accept json
+// @Produce json
+// @Param exercise body createExerciseRequest true "Exercise"
+// @Success 200 {object} Exercise
+// @Failure 400 {object} responseError
+// @Failure 401 {object} responseError
+// @Failure 500 {object} responseError
+// @Security BearerAuth
+// @Router /api/v1/exercises [post]
 func (cfg *apiConfig) createExerciseHandler(w http.ResponseWriter, r *http.Request) {
 	user_id, err := checkValidToken(r, cfg.secret)
 	if err != nil {
 		respondWithError(w, http.StatusUnauthorized, "Unauthorized", err)
 		return
 	}
-	type requestBody struct {
-		Name string `json:"name"`
-	}
-	type responseBody struct {
-		Exercise
-	}
 
-	requestbody := requestBody{}
+	requestbody := createExerciseRequest{}
 	err = json.NewDecoder(r.Body).Decode(&requestbody)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Couldn't decode request", err)
@@ -88,20 +107,30 @@ func (cfg *apiConfig) createExerciseHandler(w http.ResponseWriter, r *http.Reque
 		respondWithError(w, http.StatusInternalServerError, "Couldn't create exercise", err)
 		return
 	}
-	respondWithJSON(w, http.StatusOK, responseBody{
-		Exercise: Exercise{
-			ID:        exercise.ID,
-			Name:      exercise.Name,
-			CreatedAt: exercise.CreatedAt,
-			UpdatedAt: exercise.UpdatedAt,
-		},
-	})
+	respondWithJSON(w, http.StatusOK, Exercise{
+		ID:        exercise.ID,
+		Name:      exercise.Name,
+		CreatedAt: exercise.CreatedAt,
+		UpdatedAt: exercise.UpdatedAt,
+	},
+	)
 }
 
 // ==============
 // GET EXERCISE
 // ==============
-
+//
+// @Summary Get all exercises
+// @Description Get all exercises from user/seeded
+// @Tags Exercises
+// @Accept json
+// @Produce json
+// @Param exercise body createExerciseRequest true "Exercise"
+// @Success 200 {object} Exercise
+// @Failure 404 {object} responseError
+// @Failure 401 {object} responseError
+// @Security BearerAuth
+// @Router /api/v1/exercises [get]
 func (cfg *apiConfig) getExercisesHandler(w http.ResponseWriter, r *http.Request) {
 	var userID uuid.UUID
 	checkHeader := r.Header.Get("Authorization")
@@ -138,16 +167,26 @@ func (cfg *apiConfig) getExercisesHandler(w http.ResponseWriter, r *http.Request
 // ==============
 // UPDATE EXERCISE
 // ==============
-
+//
+// @Summary Update an exercise by ID
+// @Description  Update an exercise by ID for the authenticated user
+// @Tags Exercises
+// @Accept json
+// @Produce json
+// @Param exercise body createExerciseRequest true "Exercise"
+// @Param exerciseID path string true "Exercise ID"
+// @Success 204 "Exercise Updated"
+// @Failure 400 {object} responseError
+// @Failure 401 {object} responseError
+// @Failure 500 {object} responseError
+// @Security BearerAuth
+// @Router /api/v1/exercises{exerciseID} [put]
 func (cfg *apiConfig) updateExercisesHandler(w http.ResponseWriter, r *http.Request) {
 	exID := r.PathValue("exerciseID")
 	exIDParsed, err := uuid.Parse(exID)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Couldn't parse exerciseID", err)
 		return
-	}
-	type requestBody struct {
-		Name string `json:"name"`
 	}
 
 	userID, err := checkValidToken(r, cfg.secret)
@@ -156,7 +195,7 @@ func (cfg *apiConfig) updateExercisesHandler(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	exercise := Exercise{}
+	exercise := createExerciseRequest{}
 	err = json.NewDecoder(r.Body).Decode(&exercise)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Couldn't decode request body", err)
@@ -181,7 +220,16 @@ func (cfg *apiConfig) updateExercisesHandler(w http.ResponseWriter, r *http.Requ
 // ==============
 // DELETE EXERCISE
 // ==============
-
+//
+// @Summary Delete an exercise
+// @Description Delete an exercise for the authenticated user
+// @Tags Exercises
+// @Param exerciseID path string true "exercise ID"
+// @Success 204 "Exercise deleted"
+// @Failure 401 {object} responseError
+// @Failure 500 {object} responseError
+// @Security BearerAuth
+// @Router /api/v1/workouts/{exerciseID} [delete]
 func (cfg *apiConfig) deleteExercisesHandler(w http.ResponseWriter, r *http.Request) {
 	exID := r.PathValue("exerciseID")
 	exIDParsed, err := uuid.Parse(exID)

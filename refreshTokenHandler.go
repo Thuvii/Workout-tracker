@@ -9,16 +9,27 @@ import (
 	"tracker/internal/database"
 )
 
+type refreshTokenResponse struct {
+	Token        string `json:"token"`
+	RefreshToken string `json:"refresh_token"`
+}
+
+// @Summary refresh token rotation
+// @Description check refresh token and return new access token
+// @Tags Tokens
+// @Produce json
+// @Success 200 {object} refreshTokenResponse
+// @Failure 400 {object} responseError
+// @Failure 401 {object} responseError
+// @Failure 500 {object} responseError
+// @Security BearerAuth
+// @Router  /api/v1/auth/refresh [post]
 func (cfg *apiConfig) refreshTokenHandler(w http.ResponseWriter, r *http.Request) {
 	if r.ContentLength > 0 {
 		respondWithError(w, http.StatusBadRequest, "Request body is not allowed for this endpoint", nil)
 		return
 	}
 
-	type responseBody struct {
-		Token        string `json:"token"`
-		RefreshToken string `json:"refresh_token"`
-	}
 	refreshToken, err := auth.GetBearerToken(r.Header)
 	if err != nil {
 		respondWithError(w, http.StatusUnauthorized, "Header error", err)
@@ -67,12 +78,21 @@ func (cfg *apiConfig) refreshTokenHandler(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	respondWithJSON(w, http.StatusOK, responseBody{
+	respondWithJSON(w, http.StatusOK, refreshTokenResponse{
 		Token:        accessToken,
 		RefreshToken: newRefreshToken.Token,
 	})
 }
 
+// @Summary revoke refresh token
+// @Description revoke refresh token
+// @Tags Tokens
+// @Success 204 "Refresh token revoked"
+// @Failure 400 {object} responseError
+// @Failure 401 {object} responseError
+// @Failure 500 {object} responseError
+// @Security BearerAuth
+// @Router  /api/v1/auth/revoke [post]
 func (cfg *apiConfig) revokeRefreshTokenHandler(w http.ResponseWriter, r *http.Request) {
 	if r.ContentLength > 0 {
 		respondWithError(w, http.StatusBadRequest, "Request body is not allowed for this endpoint", nil)
