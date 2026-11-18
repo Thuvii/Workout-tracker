@@ -105,7 +105,6 @@ func main() {
 	//report
 	mux.HandleFunc("GET /api/v1/history", cfg.getHistoryHandler)
 	mux.HandleFunc("GET /api/v1/report", cfg.getReportHandler)
-
 	server := &http.Server{
 		Addr:    ":" + port,
 		Handler: mux,
