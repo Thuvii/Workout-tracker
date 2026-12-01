@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 	"tracker/internal/auth"
@@ -63,5 +65,38 @@ func TestGetRefreshTokenInfo(t *testing.T) {
 			fmt.Println(info.RevokedAt.Valid)
 
 		})
+	}
+}
+
+func TestRevokeAllRefreshToken(t *testing.T) {
+	cfg := setUpApi(t)
+	cfg.resetDB(t, cfg.db)
+
+	mockUserBody1 := `{"email":"mockuser@gmail.com","password":"1234"}`
+	user1 := createUserTest(t, cfg, mockUserBody1)
+
+	refreshToken2, err := cfg.dbQueries.CreateRefreshToken(context.Background(), database.CreateRefreshTokenParams{
+		Token:  auth.MakeRefreshToken(),
+		UserID: user1.ID,
+	})
+	if err != nil {
+		t.Fatal("Fail to create refresh token")
+	}
+
+	mockUserBody2 := `{"email":"mockuser2@gmail.com","password":"1234"}`
+	user2 := createUserTest(t, cfg, mockUserBody2)
+
+	if refreshToken2.RevokedAt.Time.Before(time.Now()) != true {
+		t.Errorf("The refresh token is not revoked, got %v", refreshToken2.RevokedAt.Valid)
+	}
+
+	err = cfg.dbQueries.RevokeAllRefreshToken(context.Background(), user1.ID)
+
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/refresh", nil)
+	req.Header.Set("Authorization", "Bearer "+user2.RefreshToken)
+	rec := httptest.NewRecorder()
+	cfg.refreshTokenHandler(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Errorf("got status %d, want %d", rec.Code, http.StatusOK)
 	}
 }
