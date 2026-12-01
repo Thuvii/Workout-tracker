@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -216,7 +217,7 @@ func TestRefreshTokenReuse(t *testing.T) {
 
 	mockUserBody := `{"email":"mockuser@gmail.com","password":"1234"}`
 	user := createUserTest(t, cfg, mockUserBody)
-	// first call
+
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/refresh", nil)
 	req.Header.Set("Authorization", "Bearer "+user.RefreshToken)
 	rec := httptest.NewRecorder()
@@ -224,7 +225,14 @@ func TestRefreshTokenReuse(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Errorf("got status %d, want %d", rec.Code, http.StatusOK)
 	}
-	//reuse call
+
+	body := refreshTokenResponse{}
+	err := json.NewDecoder(rec.Body).Decode(&body)
+	if err != nil {
+		t.Errorf("Error: %v", err)
+	}
+	newRefreshToken := body.RefreshToken
+
 	recReuseRefreshToken := httptest.NewRecorder()
 	cfg.refreshTokenHandler(recReuseRefreshToken, req)
 
@@ -233,7 +241,7 @@ func TestRefreshTokenReuse(t *testing.T) {
 	}
 
 	req1 := httptest.NewRequest(http.MethodPost, "/api/v1/auth/refresh", nil)
-	req1.Header.Set("Authorization", "Bearer "+user.RefreshToken)
+	req1.Header.Set("Authorization", "Bearer "+newRefreshToken)
 	rec1 := httptest.NewRecorder()
 	cfg.refreshTokenHandler(rec1, req1)
 
