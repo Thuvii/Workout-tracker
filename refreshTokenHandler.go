@@ -53,7 +53,7 @@ func (cfg *apiConfig) refreshTokenHandler(w http.ResponseWriter, r *http.Request
 		respondWithError(w, http.StatusInternalServerError, "internal server error", err)
 		return
 	}
-
+	// check revokeAt first for safety
 	if info.RevokedAt.Valid {
 		err := qtx.RevokeAllRefreshToken(r.Context(), info.UserID)
 		if err != nil {
