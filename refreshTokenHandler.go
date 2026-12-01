@@ -44,6 +44,24 @@ func (cfg *apiConfig) refreshTokenHandler(w http.ResponseWriter, r *http.Request
 	defer tx.Rollback()
 
 	qtx := cfg.dbQueries.WithTx(tx)
+	info, err := qtx.GetRefreshTokenInfo(r.Context(), refreshToken)
+	if errors.Is(err, sql.ErrNoRows) {
+		respondWithError(w, http.StatusUnauthorized, "invalid or inactive token", nil)
+		return
+	}
+
+	if info.RevokedAt.Valid == true {
+		err := qtx.RevokeAllRefreshToken(r.Context(), info.UserID)
+		if err != nil {
+			respondWithError(w, http.StatusInternalServerError, "internal server error", err)
+			return
+		}
+		respondWithError(w, http.StatusUnauthorized, "invalid or inactive token1", nil)
+		return
+	} else if info.ExpiresAt.Before(time.Now()) {
+		respondWithError(w, http.StatusUnauthorized, "invalid or inactive token2", nil)
+		return
+	}
 
 	userID, err := qtx.RevokeRefreshTokenIfActive(r.Context(), refreshToken)
 	if err != nil {

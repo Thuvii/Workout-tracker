@@ -19,14 +19,19 @@ and expires_at > NOW();
 
 
 
--- name: RevokeAllRefreshToken :one
+-- name: RevokeAllRefreshToken :exec
 UPDATE refreshToken
 SET updated_at = NOW(), revoked_at = NOW()
 WHERE user_id = $1
-RETURNING *;
+AND revoked_at IS NULL;
 
 -- name: RevokeRefreshTokenIfActive :one
 UPDATE refreshToken
 SET updated_at = NOW(), revoked_at = NOW()
 WHERE token = $1 AND revoked_at IS NULL AND expires_at > NOW()
 RETURNING user_id;
+
+-- name: GetRefreshTokenInfo :one
+SELECT  user_id, expires_at, revoked_at
+FROM refreshToken
+WHERE token = $1;
