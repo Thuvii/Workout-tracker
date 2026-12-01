@@ -48,6 +48,7 @@ func setUpApi(t *testing.T) *apiConfig {
 // RESET DATABASE
 func (cfg *apiConfig) resetDB(t *testing.T, db *sql.DB) {
 	t.Helper()
+
 	req := httptest.NewRequest("POST", "/admin/reset", nil)
 	rec := httptest.NewRecorder()
 	cfg.handleReset(rec, req)
