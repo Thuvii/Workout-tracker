@@ -52,6 +52,25 @@ func (q *Queries) CreateRefreshToken(ctx context.Context, arg CreateRefreshToken
 	return i, err
 }
 
+const getRefreshTokenInfo = `-- name: GetRefreshTokenInfo :one
+SELECT  user_id, expires_at, revoked_at
+FROM refreshToken
+WHERE token = $1
+`
+
+type GetRefreshTokenInfoRow struct {
+	UserID    uuid.UUID
+	ExpiresAt time.Time
+	RevokedAt sql.NullTime
+}
+
+func (q *Queries) GetRefreshTokenInfo(ctx context.Context, token string) (GetRefreshTokenInfoRow, error) {
+	row := q.db.QueryRowContext(ctx, getRefreshTokenInfo, token)
+	var i GetRefreshTokenInfoRow
+	err := row.Scan(&i.UserID, &i.ExpiresAt, &i.RevokedAt)
+	return i, err
+}
+
 const getUserFromRefreshToken = `-- name: GetUserFromRefreshToken :one
 SELECT token, r.created_at, r.updated_at, user_id, expires_at, revoked_at, id, u.created_at, u.updated_at, email, hashed_password from refreshToken r
 join users u on r.user_id = u.user_id
@@ -93,25 +112,16 @@ func (q *Queries) GetUserFromRefreshToken(ctx context.Context, token string) (Ge
 	return i, err
 }
 
-const revokeAllRefreshToken = `-- name: RevokeAllRefreshToken :one
+const revokeAllRefreshToken = `-- name: RevokeAllRefreshToken :exec
 UPDATE refreshToken
 SET updated_at = NOW(), revoked_at = NOW()
 WHERE user_id = $1
-RETURNING token, created_at, updated_at, user_id, expires_at, revoked_at
+AND revoked_at IS NULL
 `
 
-func (q *Queries) RevokeAllRefreshToken(ctx context.Context, userID uuid.UUID) (Refreshtoken, error) {
-	row := q.db.QueryRowContext(ctx, revokeAllRefreshToken, userID)
-	var i Refreshtoken
-	err := row.Scan(
-		&i.Token,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.UserID,
-		&i.ExpiresAt,
-		&i.RevokedAt,
-	)
-	return i, err
+func (q *Queries) RevokeAllRefreshToken(ctx context.Context, userID uuid.UUID) error {
+	_, err := q.db.ExecContext(ctx, revokeAllRefreshToken, userID)
+	return err
 }
 
 const revokeRefreshTokenIfActive = `-- name: RevokeRefreshTokenIfActive :one

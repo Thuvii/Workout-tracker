@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -208,4 +209,43 @@ func TestRevokeRefreshToken(t *testing.T) {
 		})
 	}
 
+}
+
+func TestRefreshTokenReuse(t *testing.T) {
+	cfg := setUpApi(t)
+	cfg.resetDB(t, cfg.db)
+
+	mockUserBody := `{"email":"mockuser@gmail.com","password":"1234"}`
+	user := createUserTest(t, cfg, mockUserBody)
+
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/refresh", nil)
+	req.Header.Set("Authorization", "Bearer "+user.RefreshToken)
+	rec := httptest.NewRecorder()
+	cfg.refreshTokenHandler(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Errorf("got status %d, want %d", rec.Code, http.StatusOK)
+	}
+
+	body := refreshTokenResponse{}
+	err := json.NewDecoder(rec.Body).Decode(&body)
+	if err != nil {
+		t.Errorf("Error: %v", err)
+	}
+	newRefreshToken := body.RefreshToken
+
+	recReuseRefreshToken := httptest.NewRecorder()
+	cfg.refreshTokenHandler(recReuseRefreshToken, req)
+
+	if recReuseRefreshToken.Code != http.StatusUnauthorized {
+		t.Errorf("got status %d, want %d", recReuseRefreshToken.Code, http.StatusUnauthorized)
+	}
+
+	req1 := httptest.NewRequest(http.MethodPost, "/api/v1/auth/refresh", nil)
+	req1.Header.Set("Authorization", "Bearer "+newRefreshToken)
+	rec1 := httptest.NewRecorder()
+	cfg.refreshTokenHandler(rec1, req1)
+
+	if rec1.Code != http.StatusUnauthorized {
+		t.Errorf("got status %d, want %d", rec1.Code, http.StatusUnauthorized)
+	}
 }

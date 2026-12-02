@@ -44,6 +44,32 @@ func (cfg *apiConfig) refreshTokenHandler(w http.ResponseWriter, r *http.Request
 	defer tx.Rollback()
 
 	qtx := cfg.dbQueries.WithTx(tx)
+	info, err := qtx.GetRefreshTokenInfo(r.Context(), refreshToken)
+	if errors.Is(err, sql.ErrNoRows) {
+		respondWithError(w, http.StatusUnauthorized, "invalid or inactive token", nil)
+		return
+	}
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "internal server error", err)
+		return
+	}
+	// check revokeAt first for safety
+	if info.RevokedAt.Valid {
+		err := qtx.RevokeAllRefreshToken(r.Context(), info.UserID)
+		if err != nil {
+			respondWithError(w, http.StatusInternalServerError, "internal server error", err)
+			return
+		}
+		if err := tx.Commit(); err != nil {
+			respondWithError(w, http.StatusInternalServerError, "could not rotate token", err)
+			return
+		}
+		respondWithError(w, http.StatusUnauthorized, "invalid or inactive token", nil)
+		return
+	} else if info.ExpiresAt.Before(time.Now()) {
+		respondWithError(w, http.StatusUnauthorized, "invalid or inactive token", nil)
+		return
+	}
 
 	userID, err := qtx.RevokeRefreshTokenIfActive(r.Context(), refreshToken)
 	if err != nil {
@@ -64,17 +90,15 @@ func (cfg *apiConfig) refreshTokenHandler(w http.ResponseWriter, r *http.Request
 		respondWithError(w, http.StatusInternalServerError, "could not rotate token", err)
 		return
 	}
-
-	if err := tx.Commit(); err != nil {
-		respondWithError(w, http.StatusInternalServerError, "could not rotate token", err)
-		return
-	}
-
 	expTime := time.Hour
 
 	accessToken, err := auth.MakeJWT(userID, cfg.secret, expTime)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "System error", err)
+		return
+	}
+	if err := tx.Commit(); err != nil {
+		respondWithError(w, http.StatusInternalServerError, "could not rotate token", err)
 		return
 	}
 
