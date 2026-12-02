@@ -2,8 +2,10 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
 	"database/sql"
-	"fmt"
+	"encoding/hex"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -23,6 +25,9 @@ func TestGetRefreshTokenInfo(t *testing.T) {
 		UserID:    user.ID,
 		ExpiresAt: time.Now().Add(-1 * time.Hour),
 	})
+	if err != nil {
+		t.Fatal("Fail to create refresh token")
+	}
 
 	revokedRefreshToken, err := cfg.dbQueries.CreateRefreshToken(context.Background(), database.CreateRefreshTokenParams{
 		Token:     auth.MakeRefreshToken(),
@@ -37,32 +42,73 @@ func TestGetRefreshTokenInfo(t *testing.T) {
 		t.Fatal("Fail to create refresh token")
 	}
 
+	key := make([]byte, 32)
+	rand.Read(key)
+	uknowRefreshToken := hex.EncodeToString(key)
+	if err != nil {
+		t.Fatal("Fail to create refresh token")
+	}
+
 	tests := []struct {
-		name  string
-		token string
+		name       string
+		token      string
+		wantRevoke bool
+		wantExpire bool
+		wantNoRow  bool
 	}{
 		{
-			name:  "Valid refresh token",
-			token: user.RefreshToken,
+			name:       "Valid refresh token",
+			token:      user.RefreshToken,
+			wantRevoke: false,
+			wantExpire: false,
+			wantNoRow:  false,
 		},
 		{
-			name:  "expired refresh token",
-			token: expriedRefreshToken.Token,
+			name:       "expired refresh token",
+			token:      expriedRefreshToken.Token,
+			wantRevoke: false,
+			wantExpire: true,
+			wantNoRow:  false,
 		},
 		{
-			name:  "revoke refresh token",
-			token: revokedRefreshToken.Token,
+			name:       "revoke refresh token",
+			token:      revokedRefreshToken.Token,
+			wantRevoke: true,
+			wantExpire: false,
+			wantNoRow:  false,
+		},
+		{
+			name:       "unknow refresh token",
+			token:      uknowRefreshToken,
+			wantRevoke: false,
+			wantExpire: false,
+			wantNoRow:  true,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			info, err := cfg.dbQueries.GetRefreshTokenInfo(context.Background(), tt.token)
+
+			if errors.Is(err, sql.ErrNoRows) && tt.wantNoRow == true {
+				return
+			} else if errors.Is(err, sql.ErrNoRows) && tt.wantNoRow != true {
+				t.Errorf("Want Norow, got norow error: %v ", errors.Is(err, sql.ErrNoRows))
+
+			}
+			if info.RevokedAt.Valid == tt.wantRevoke {
+				return
+			} else if info.RevokedAt.Valid != tt.wantRevoke {
+				t.Errorf("Want revoked, got revoked valid: %v ", info.RevokedAt.Valid)
+				t.Logf("expires=%v now=%v", info.ExpiresAt, time.Now())
+
+			}
+			if info.ExpiresAt.Before(time.Now()) != tt.wantExpire {
+				t.Errorf("Want expires: %v, got expired: %v", tt.wantExpire, info.ExpiresAt.Before(time.Now()))
+
+			}
 			if err != nil {
 				t.Errorf("ERROR: %v", err)
 			}
-			fmt.Println(tt.name)
-			fmt.Println(info.ExpiresAt)
-			fmt.Println(info.RevokedAt.Valid)
 
 		})
 	}
