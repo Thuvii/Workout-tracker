@@ -95,15 +95,15 @@ func TestGetRefreshTokenInfo(t *testing.T) {
 				t.Errorf("Want Norow, got norow error: %v ", errors.Is(err, sql.ErrNoRows))
 
 			}
-			if info.RevokedAt.Valid == tt.wantRevoke {
-				return
-			} else if info.RevokedAt.Valid != tt.wantRevoke {
+
+			if info.RevokedAt.Valid != tt.wantRevoke {
 				t.Errorf("Want revoked, got revoked valid: %v ", info.RevokedAt.Valid)
-				t.Logf("expires=%v now=%v", info.ExpiresAt, time.Now())
+				t.Errorf("expires=%v now=%v", info.ExpiresAt, time.Now())
 
 			}
 			if info.ExpiresAt.Before(time.Now()) != tt.wantExpire {
 				t.Errorf("Want expires: %v, got expired: %v", tt.wantExpire, info.ExpiresAt.Before(time.Now()))
+				t.Logf("expires=%v now=%v", info.ExpiresAt, time.Now())
 
 			}
 			if err != nil {
