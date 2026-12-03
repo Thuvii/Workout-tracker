@@ -6,8 +6,6 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"errors"
-	"net/http"
-	"net/http/httptest"
 	"testing"
 	"time"
 	"tracker/internal/auth"
@@ -122,27 +120,71 @@ func TestRevokeAllRefreshToken(t *testing.T) {
 	user1 := createUserTest(t, cfg, mockUserBody1)
 
 	refreshToken2, err := cfg.dbQueries.CreateRefreshToken(context.Background(), database.CreateRefreshTokenParams{
-		Token:  auth.MakeRefreshToken(),
-		UserID: user1.ID,
+		Token:     auth.MakeRefreshToken(),
+		UserID:    user1.ID,
+		ExpiresAt: time.Now().Add(1 * time.Hour),
 	})
 	if err != nil {
 		t.Fatal("Fail to create refresh token")
 	}
 
-	mockUserBody2 := `{"email":"mockuser2@gmail.com","password":"1234"}`
-	user2 := createUserTest(t, cfg, mockUserBody2)
-
-	if refreshToken2.RevokedAt.Time.Before(time.Now()) != true {
-		t.Errorf("The refresh token is not revoked, got %v", refreshToken2.RevokedAt.Valid)
+	refreshToken3, err := cfg.dbQueries.CreateRefreshToken(context.Background(), database.CreateRefreshTokenParams{
+		Token:     auth.MakeRefreshToken(),
+		UserID:    user1.ID,
+		ExpiresAt: time.Now().Add(1 * time.Hour),
+		RevokedAt: sql.NullTime{
+			Time:  time.Now().Add(-1 * time.Hour),
+			Valid: true,
+		},
+	})
+	if err != nil {
+		t.Fatal("Fail to create refresh token")
 	}
 
-	err = cfg.dbQueries.RevokeAllRefreshToken(context.Background(), user1.ID)
+	//test user to make sure revoke all not effect other user
+	mockUserBody2 := `{"email":"mockuser2@gmail.com","password":"1234"}`
+	user2 := createUserTest(t, cfg, mockUserBody2)
+	//
 
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/refresh", nil)
-	req.Header.Set("Authorization", "Bearer "+user2.RefreshToken)
-	rec := httptest.NewRecorder()
-	cfg.refreshTokenHandler(rec, req)
-	if rec.Code != http.StatusOK {
-		t.Errorf("got status %d, want %d", rec.Code, http.StatusOK)
+	//revoke all user1's refresh tokens
+	err = cfg.dbQueries.RevokeAllRefreshToken(context.Background(), user1.ID)
+	if err != nil {
+		t.Fatal("Fail to revoke all refresh token")
+	}
+	//token1
+	info, err := cfg.dbQueries.GetRefreshTokenInfo(context.Background(), user1.RefreshToken)
+	if err != nil {
+		t.Fatalf("ERROR: %v", err)
+	}
+	if info.RevokedAt.Valid != true {
+		t.Errorf("Got %v, want %v. For user 1 refresh token 1", info.RevokedAt.Valid, true)
+	}
+	//token2
+	info2, err := cfg.dbQueries.GetRefreshTokenInfo(context.Background(), refreshToken2.Token)
+	if err != nil {
+		t.Fatalf("ERROR: %v", err)
+	}
+	if info2.RevokedAt.Valid != true {
+		t.Errorf("Got %v, want %v. For user 1 refresh token 2", info2.RevokedAt.Valid, true)
+	}
+
+	//token3
+	info3, err := cfg.dbQueries.GetRefreshTokenInfo(context.Background(), refreshToken3.Token)
+	if err != nil {
+		t.Fatalf("ERROR: %v", err)
+	}
+
+	if !info3.RevokedAt.Time.Equal(refreshToken3.RevokedAt.Time) {
+
+		t.Errorf("Got %v, want %v. For user 1 refresh token 3", info3.RevokedAt.Time, refreshToken3.RevokedAt.Time)
+	}
+
+	//untouch user2 token
+	infoUser2, err := cfg.dbQueries.GetRefreshTokenInfo(context.Background(), user2.RefreshToken)
+	if err != nil {
+		t.Fatalf("ERROR: %v", err)
+	}
+	if infoUser2.RevokedAt.Valid != false {
+		t.Errorf("Got %v, want %v. For user 2 refresh token", infoUser2.RevokedAt.Valid, false)
 	}
 }
