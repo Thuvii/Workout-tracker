@@ -43,9 +43,6 @@ func TestGetRefreshTokenInfo(t *testing.T) {
 	key := make([]byte, 32)
 	rand.Read(key)
 	uknowRefreshToken := hex.EncodeToString(key)
-	if err != nil {
-		t.Fatal("Fail to create refresh token")
-	}
 
 	tests := []struct {
 		name       string
