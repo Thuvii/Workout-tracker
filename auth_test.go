@@ -152,6 +152,42 @@ func TestRefreshToken(t *testing.T) {
 	}
 }
 
+func TestExpiredRefreshTokenDoesNotRevokeOthers(t *testing.T) {
+	cfg := setUpApi(t)
+	cfg.resetDB(t, cfg.db)
+
+	mockUserBody := `{"email":"mockuser@gmail.com","password":"1234"}`
+	user := createUserTest(t, cfg, mockUserBody)
+	expriedRefreshToken, err := cfg.dbQueries.CreateRefreshToken(context.Background(), database.CreateRefreshTokenParams{
+		Token:     auth.MakeRefreshToken(),
+		UserID:    user.ID,
+		ExpiresAt: time.Now().Add(-1 * time.Hour),
+	})
+	if err != nil {
+		t.Fatal("Fail to create refresh token")
+	}
+	// call refreshTokenHandler
+	header := "Bearer " + expriedRefreshToken.Token
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/refresh", nil)
+	req.Header.Set("Authorization", header)
+	rec := httptest.NewRecorder()
+	cfg.refreshTokenHandler(rec, req)
+
+	if rec.Code != http.StatusUnauthorized {
+		t.Errorf("got status %d, want %d, body: %s", rec.Code, http.StatusUnauthorized, rec.Body.String())
+	}
+	//get first valid untouch token info
+	info1, err := cfg.dbQueries.GetRefreshTokenInfo(context.Background(), user.RefreshToken)
+	if err != nil {
+		t.Fatalf("ERROR: %v", err)
+	}
+
+	if info1.RevokedAt.Valid {
+		t.Errorf("Expried token effect user's other token, revokeAt: %v and revokeTime: %v", info1.RevokedAt.Valid, info1.RevokedAt.Time)
+	}
+
+}
+
 func TestRevokeRefreshToken(t *testing.T) {
 	cfg := setUpApi(t)
 	cfg.resetDB(t, cfg.db)
