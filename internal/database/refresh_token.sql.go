@@ -71,47 +71,6 @@ func (q *Queries) GetRefreshTokenInfo(ctx context.Context, token string) (GetRef
 	return i, err
 }
 
-const getUserFromRefreshToken = `-- name: GetUserFromRefreshToken :one
-SELECT token, r.created_at, r.updated_at, user_id, expires_at, revoked_at, id, u.created_at, u.updated_at, email, hashed_password from refreshToken r
-join users u on r.user_id = u.user_id
-WHERE r.token = $1
-and revoked_at is NULL
-and expires_at > NOW()
-`
-
-type GetUserFromRefreshTokenRow struct {
-	Token          string
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
-	UserID         uuid.UUID
-	ExpiresAt      time.Time
-	RevokedAt      sql.NullTime
-	ID             uuid.UUID
-	CreatedAt_2    time.Time
-	UpdatedAt_2    time.Time
-	Email          string
-	HashedPassword string
-}
-
-func (q *Queries) GetUserFromRefreshToken(ctx context.Context, token string) (GetUserFromRefreshTokenRow, error) {
-	row := q.db.QueryRowContext(ctx, getUserFromRefreshToken, token)
-	var i GetUserFromRefreshTokenRow
-	err := row.Scan(
-		&i.Token,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.UserID,
-		&i.ExpiresAt,
-		&i.RevokedAt,
-		&i.ID,
-		&i.CreatedAt_2,
-		&i.UpdatedAt_2,
-		&i.Email,
-		&i.HashedPassword,
-	)
-	return i, err
-}
-
 const revokeAllRefreshToken = `-- name: RevokeAllRefreshToken :exec
 UPDATE refreshToken
 SET updated_at = NOW(), revoked_at = NOW()
