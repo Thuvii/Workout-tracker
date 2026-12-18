@@ -10,14 +10,6 @@ VALUES(
 )
 RETURNING *;
 
--- name: GetUserFromRefreshToken :one
-SELECT * from refreshToken r
-join users u on r.user_id = u.user_id
-WHERE r.token = $1
-and revoked_at is NULL
-and expires_at > NOW();
-
-
 
 -- name: RevokeAllRefreshToken :exec
 UPDATE refreshToken
